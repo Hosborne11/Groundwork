@@ -1,11 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { CATALOG, CATEGORIES, COLLECTIONS, LOCATIONS, FAMILIES } from '../data/layerCatalog'
+import { PALETTE } from '../lib/userLayers'
 
 const norm = (s) => String(s || '').toLowerCase()
 
 /** Full-screen layer catalog: search, filters, featured collections, categories, and what's on the map. */
-export default function ExploreLayers({ isOn, setOn, onClose, waiting = [] }) {
+export default function ExploreLayers({ isOn, setOn, onClose, waiting = [], library = [], lib }) {
   const [q, setQ] = useState('')
+  const fileRef = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const [libError, setLibError] = useState('')
+  const [editing, setEditing] = useState(null)
+  const upload = async (files) => {
+    setLibError(''); setBusy(true)
+    for (const f of files) { try { await lib.add(f) } catch (e) { setLibError(`${f.name}: ${e.message}`) } }
+    setBusy(false)
+  }
   const [cat, setCat] = useState('')
   const [loc, setLoc] = useState('')
 
@@ -40,8 +50,44 @@ export default function ExploreLayers({ isOn, setOn, onClose, waiting = [] }) {
           </ul>
         )}
         <div className="ex-library">
-          <h2>Your library</h2>
-          <p className="ex-empty">Upload your own layers (KML, GeoJSON, zipped shapefiles, or a CSV of points). Coming in the next update.</p>
+          <div className="ex-side-head">
+            <h2>Your library</h2>
+            <button className="btn ex-upload" onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Reading…' : 'Upload'}</button>
+            <input ref={fileRef} type="file" hidden multiple accept=".geojson,.json,.kml,.csv,.zip"
+              onChange={(e) => { upload([...e.target.files]); e.target.value = '' }} />
+          </div>
+          <div className={`ex-drop ${busy ? 'busy' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('over') }}
+            onDragLeave={(e) => e.currentTarget.classList.remove('over')}
+            onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('over'); upload([...e.dataTransfer.files]) }}>
+            {library.length === 0
+              ? <p>Drop a file here: KML from Google Earth, GeoJSON, a zipped shapefile, or a CSV with lat and lon columns.</p>
+              : <p>Drop more files here to add them.</p>}
+          </div>
+          {libError && <p className="ex-error" role="alert">{libError}</p>}
+          {library.length > 0 && (
+            <ul className="ex-active ex-lib">
+              {library.map((l) => (
+                <li key={l.id}>
+                  <button className="ex-color" style={{ background: l.color }} aria-label={`Change color of ${l.name}`}
+                    onClick={() => lib.update(l.id, { color: PALETTE[(PALETTE.indexOf(l.color) + 1) % PALETTE.length] })} />
+                  <span>
+                    {editing === l.id
+                      ? <input className="ex-rename" defaultValue={l.name} autoFocus
+                          onBlur={(e) => { lib.update(l.id, { name: e.target.value.trim() || l.name }); setEditing(null) }}
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditing(null) }} />
+                      : <button className="ex-name" onClick={() => setEditing(l.id)} title="Rename">{l.name}</button>}
+                    <em className="ex-lib-meta">{l.summary}
+                      {' · '}<button className="link-btn" onClick={() => { lib.zoom(l); onClose() }}>Zoom to</button>
+                      {' · '}<button className="link-btn danger" onClick={() => { if (confirm(`Remove “${l.name}” from your library?`)) lib.remove(l.id) }}>Remove</button>
+                    </em>
+                  </span>
+                  <button type="button" role="switch" aria-checked={l.on} aria-label={`Show ${l.name}`} className={`switch ${l.on ? 'on' : ''}`} onClick={() => lib.update(l.id, { on: !l.on })}><i /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="ex-note">Saved in this browser only. Coworkers won’t see these layers.</p>
         </div>
         <div className="ex-key">
           <h3>Zoning colors</h3>

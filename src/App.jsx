@@ -18,6 +18,8 @@ import { terrainTiles } from './lib/terrain'
 import ExploreLayers from './components/ExploreLayers'
 import { useCatalogLayers } from './lib/catalogLayers'
 import { CATALOG } from './data/layerCatalog'
+import { listLayers, saveLayer, deleteLayer, parseFile, prepare } from './lib/userLayers'
+import { useUserLayers } from './lib/userLayerMap'
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services'
 const BASEMAPS = {
@@ -46,6 +48,8 @@ export default function App() {
   const [mapReady, setMapReady] = useState(false)
   const [catalogOn, setCatalogOn] = useState([]) // Explore-catalog vector layers on the map
   const [catalogWaiting, setCatalogWaiting] = useState([])
+  const [library, setLibrary] = useState([]) // Your Library: uploaded layers kept in this browser
+  useEffect(() => { listLayers().then((l) => setLibrary(l.sort((a, b) => a.added - b.added))).catch(() => {}) }, [])
   const menuRef = useRef(null)
   menuRef.current = menu
   // opportunity map
@@ -499,6 +503,18 @@ export default function App() {
 
   // Explore catalog: built-in layers use `layers`; the rest are drawn by the catalog loader
   useCatalogLayers(map, mapReady, catalogOn, setCatalogWaiting)
+  useUserLayers(map, mapReady, library)
+  const lib = {
+    add: async (file) => {
+      const layer = prepare(await parseFile(file), file.name, library.length)
+      await saveLayer(layer).catch(() => { throw new Error('The browser wouldn’t store it (storage may be full or blocked).') })
+      setLibrary((l) => [...l, layer])
+      map.current?.fitBounds([[layer.bbox[0], layer.bbox[1]], [layer.bbox[2], layer.bbox[3]]], { padding: 80, maxZoom: 16, duration: 0 })
+    },
+    update: (id, patch) => setLibrary((l) => l.map((x) => { if (x.id !== id) return x; const n = { ...x, ...patch }; saveLayer(n).catch(() => {}); return n })),
+    remove: (id) => { deleteLayer(id).catch(() => {}); setLibrary((l) => l.filter((x) => x.id !== id)) },
+    zoom: (l) => map.current?.fitBounds([[l.bbox[0], l.bbox[1]], [l.bbox[2], l.bbox[3]]], { padding: 80, maxZoom: 16 }),
+  }
   const catalogIsOn = (id) => { const l = CATALOG.find((x) => x.id === id); return l?.kind === 'builtin' ? !!layers[l.key] : catalogOn.includes(id) }
   const catalogSet = (id, on) => {
     const l = CATALOG.find((x) => x.id === id)
@@ -519,7 +535,7 @@ export default function App() {
         <Search onPick={flyToParcel} />
       </header>
 
-      {menu === 'explore' && <ExploreLayers isOn={catalogIsOn} setOn={catalogSet} onClose={() => setMenu(null)} waiting={catalogWaiting} />}
+      {menu === 'explore' && <ExploreLayers isOn={catalogIsOn} setOn={catalogSet} onClose={() => setMenu(null)} waiting={catalogWaiting} library={library} lib={lib} />}
 
       <SideRail
         open={menu}
