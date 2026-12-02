@@ -4,6 +4,10 @@ import { IT_RULES, IT_SOURCE } from '../data/indianTrail'
 import { CONCORD_RULES, MONROE_RULES, TOWN_RULES, TOWN_SOURCES, districtLabel } from '../data/towns'
 import Section from './Section'
 import { terrainFor } from '../lib/terrain'
+import { compsFor } from '../lib/comps'
+import LandComps from './LandComps'
+import ImageryHistory from './ImageryHistory'
+import { landCoverFor } from '../lib/landcover'
 import { meckTownZoning, yorkTownZoning, cabarrusCountyZoning } from '../lib/towns'
 import { tigerStreets, frontageFrom } from '../lib/indianTrail'
 import * as turf from '@turf/turf'
@@ -130,6 +134,29 @@ async function frontageCheck(parcel) {
   return { tone: 'watch', value: 'No road found nearby', detail: 'No road within about 600 ft in Census road data; check access.' }
 }
 
+const compsItem = (c) => {
+  const v = c?.status === 'done' ? c.value : null
+  if (!v?.count) return null
+  return { label: 'Land comps', value: `$${Math.round(v.medianPerAc).toLocaleString()}/ac median`, detail: `${v.count} vacant-land sales within ${v.radius} mi, last ${v.years} yrs` }
+}
+async function landCoverCheck(parcel) {
+  const lc = await landCoverFor(parcel)
+  const pct = (v) => `${Math.round(v)}%`
+  const top = lc.classes.filter((c) => c.pct >= 5).slice(0, 3)
+  const trees = lc.classes.find((c) => c.id === 2), built = lc.classes.find((c) => c.id === 7)
+  const change = [trees && Math.abs(trees.pct - trees.was) >= 5 && `trees ${pct(trees.was)} → ${pct(trees.pct)}`, built && Math.abs(built.pct - built.was) >= 5 && `built ${pct(built.was)} → ${pct(built.pct)}`].filter(Boolean)
+  return {
+    tone: 'none',
+    value: top.map((c) => `${pct(c.pct)} ${c.name.toLowerCase()}`).join(' · ') || 'No land cover data',
+    detail: [`${lc.year} satellite land cover`, change.length ? `since ${lc.first}: ${change.join(', ')}` : `little change since ${lc.first}`, 'Esri / Impact Observatory, 10 m'].join(' · '),
+  }
+}
+
+async function compsCheck(parcel) {
+  const p = parcel.properties
+  return { value: await compsFor(parcel, p.county, p.id) }
+}
+
 async function terrainCheck(parcel) {
   const t = await terrainFor(parcel)
   const steep = t.steepShare != null ? Math.round(t.steepShare * 100) : null
@@ -200,6 +227,8 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
   const flood = useCheck(floodCheck, parcel)
   const frontageRow = useCheck(frontageCheck, parcel)
   const terrain = useCheck(terrainCheck, parcel)
+  const comps = useCheck(compsCheck, parcel)
+  const landCover = useCheck(landCoverCheck, parcel)
   const soils = useCheck(soilsCheck, parcel)
   // pipe distances only where pipes are published (Charlotte Water records, Concord mains)
   const sewer = useCheck(isMeck ? cltSewerCheck : sewerCheck, parcel, !isYork && !isUnion)
@@ -262,7 +291,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       p.address && `Address: ${p.address}`,
       isMeck && cltZoning && `Zoning: ${cltZoning.code}`,
       isMeck && place && `2040 place type: ${place.name}`,
-      line('Frontage', frontageRow), line('Terrain', terrain), line('Flood', flood), line('Soils', soils), line('Sewer', sewer), line('Water', water), !isMeck && line('Zoning', cabZoning),
+      line('Frontage', frontageRow), line('Terrain', terrain), compsItem(comps) && `Land comps: ${compsItem(comps).value} (${compsItem(comps).detail})`, line('Flood', flood), line('Soils', soils), line('Sewer', sewer), line('Water', water), !isMeck && line('Zoning', cabZoning),
       `Assessed: ${money(p.assessed)} · Last sale: ${sale}${deed ? ` (deed covers ${deed.count} parcels)` : ''}`,
       `Owner mailing: ${p.mail}`,
     ].filter(Boolean).join('\n')
@@ -281,7 +310,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       address: p.address, owner: p.owner, mail: p.mail, county: p.county, id: p.id, acres: p.acres, vacant: p.vacant, landUse: p.landUse,
       assessed: money(p.assessed), sale: `${sale}${deed ? ` (deed covers ${deed.count} parcels)` : ''}`,
       zoning: isMeck ? cltZoning?.code : zoningCheck?.value, place: isMeck && place ? `${place.name}${place.area ? ` · ${place.area}` : ''}` : null,
-      checks: [item('Road frontage', frontageRow), item('Terrain', terrain), item('Floodplain', flood), item('Soils', soils), item('Sewer', sewer), item('Water', water), item('Utilities', yUtility), item('Land use plan', yLandUse)].filter(Boolean),
+      checks: [item('Road frontage', frontageRow), item('Terrain', terrain), compsItem(comps), item('Land cover', landCover), item('Floodplain', flood), item('Soils', soils), item('Sewer', sewer), item('Water', water), item('Utilities', yUtility), item('Land use plan', yLandUse)].filter(Boolean),
       summary: isMeck || itCode ? draftSummary : null,
       snapshot,
     })
@@ -349,6 +378,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       <Section title="Site conditions" defaultOpen={true}>
         <CheckRow label="Frontage" state={frontageRow} />
         <CheckRow label="Terrain" state={terrain} layerOn={layers?.terrain} onLayer={onLayer && (() => onLayer('terrain'))} />
+        <CheckRow label="Land cover" state={landCover} layerOn={layers?.landcover} onLayer={onLayer && (() => onLayer('landcover'))} />
         <CheckRow label="Flood" state={flood} layerOn={layers?.flood} onLayer={onLayer && (() => onLayer('flood'))} />
         <CheckRow label="Soils" state={soils} />
         <CheckRow label="Sewer" swatch="#4BB07A" state={sewer} layerOn={layers?.sewer} onLayer={onLayer && (() => onLayer('sewer'))} />
@@ -359,6 +389,14 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
         <CheckRow label="Utilities" swatch="#2F7DE1" state={yUtility} />
         <CheckRow label="2035 plan" state={yLandUse} />
         {isMeck && <p className="note">Charlotte Water doesn't publish its pipe network. These distances come from the mains it described in nearby rezoning reviews, so they confirm a main exists but may not show the closest one.</p>}
+      </Section>
+
+      <Section title="Imagery history" defaultOpen={false}>
+        <ImageryHistory parcel={parcel} editor={editor} />
+      </Section>
+
+      <Section title="Land sales nearby" defaultOpen={true}>
+        <LandComps state={comps} acres={p.acres} editor={editor} />
       </Section>
 
       <Section title="Ownership and value" defaultOpen={false}>

@@ -15,6 +15,7 @@ import CountyPicker from './components/CountyPicker'
 import AssemblyPanel, { combineParcels, siteId } from './components/AssemblyPanel'
 import { loadCounties, countyAt } from './lib/counties'
 import { terrainTiles } from './lib/terrain'
+import { landCoverTiles } from './lib/landcover'
 import ExploreLayers from './components/ExploreLayers'
 import { useCatalogLayers } from './lib/catalogLayers'
 import { CATALOG } from './data/layerCatalog'
@@ -41,7 +42,7 @@ export default function App() {
   const [loadingParcel, setLoadingParcel] = useState(false)
   const [error, setError] = useState(null)
   const [basemap, setBasemap] = useState('imagery')
-  const [layers, setLayers] = useState({ parcels: true, opportunity: false, schools: false, rezonings: true, sewer: true, water: true, flood: false, terrain: false })
+  const [layers, setLayers] = useState({ parcels: true, opportunity: false, schools: false, rezonings: true, sewer: true, water: true, flood: false, terrain: false, landcover: false })
   const [zoom, setZoom] = useState(11)
   const [saved, setSaved] = useState(loadSaved)
   const [menu, setMenu] = useState(null)
@@ -147,6 +148,7 @@ export default function App() {
           flood: { type: 'raster', tiles: [floodTiles()], tileSize: 512, attribution: 'FEMA NFHL' },
           terrainSlope: { type: 'raster', tiles: [terrainTiles('Hillshade Multidirectional')], tileSize: 512, minzoom: 12, attribution: 'USGS 3DEP' },
           terrainContours: { type: 'raster', tiles: [terrainTiles('Preset 5ft Contour Interval')], tileSize: 512, minzoom: 14 },
+          landcover: { type: 'raster', tiles: [landCoverTiles()], tileSize: 512, minzoom: 10, attribution: 'Esri / Impact Observatory land cover' },
           sewer: { type: 'geojson', data: turf.featureCollection([]), attribution: 'City of Concord' },
           water: { type: 'geojson', data: turf.featureCollection([]) },
           selected: { type: 'geojson', data: turf.featureCollection([]) },
@@ -171,6 +173,7 @@ export default function App() {
           { id: 'county-line', type: 'line', source: 'counties', paint: { 'line-color': '#FFFFFF', 'line-width': 1, 'line-opacity': 0.4, 'line-dasharray': [3, 2] } },
           { id: 'county-selected', type: 'line', source: 'counties', filter: ['==', ['get', 'GEOID'], ''], paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 12, 4] } },
           { id: 'flood', type: 'raster', source: 'flood', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.6 } },
+          { id: 'landcover', type: 'raster', source: 'landcover', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.5 } },
           { id: 'terrainSlope', type: 'raster', source: 'terrainSlope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.4 } },
           { id: 'terrainContours', type: 'raster', source: 'terrainContours', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.9 } },
           // opportunity hexagons: hotter = higher score; low scores fade so hot spots stand out
@@ -324,6 +327,7 @@ export default function App() {
         m.setLayoutProperty(id, 'visibility', layers[id] ? 'visible' : 'none')
       }
       for (const id of ['terrainSlope', 'terrainContours']) m.setLayoutProperty(id, 'visibility', layers.terrain ? 'visible' : 'none')
+      m.setLayoutProperty('landcover', 'visibility', layers.landcover ? 'visible' : 'none')
       m.setLayoutProperty('cltSewer', 'visibility', layers.sewer ? 'visible' : 'none')
       m.setLayoutProperty('cltWater', 'visibility', layers.water ? 'visible' : 'none')
       for (const id of ['rezonings-fill', 'rezonings-line']) {
@@ -424,6 +428,30 @@ export default function App() {
         m.triggerRepaint()
       })
     }),
+    // archived imagery over the base map (or back to today's with null)
+    showImagery: (tiles) => {
+      const m = map.current; if (!m) return
+      if (m.getLayer('wayback')) m.removeLayer('wayback')
+      if (m.getSource('wayback')) m.removeSource('wayback')
+      if (!tiles) return
+      m.addSource('wayback', { type: 'raster', tiles: [tiles], tileSize: 256, maxzoom: 19, attribution: 'Esri World Imagery Wayback' })
+      m.addLayer({ id: 'wayback', type: 'raster', source: 'wayback' }, 'labels')
+    },
+    // nearby land sales as points labeled with price per acre (or clear them with null)
+    showComps: (fc) => {
+      const m = map.current; if (!m) return
+      const empty = { type: 'FeatureCollection', features: [] }
+      if (!m.getSource('comps')) {
+        m.addSource('comps', { type: 'geojson', data: empty })
+        m.addLayer({ id: 'comps-dot', type: 'circle', source: 'comps', paint: {
+          'circle-radius': ['case', ['get', 'hot'], 8, ['interpolate', ['linear'], ['zoom'], 10, 3.5, 15, 6]],
+          'circle-color': '#F1E3B8', 'circle-stroke-color': ['case', ['get', 'hot'], '#E8B04A', '#14191E'], 'circle-stroke-width': ['case', ['get', 'hot'], 3, 1.5] } })
+        m.addLayer({ id: 'comps-label', type: 'symbol', source: 'comps', minzoom: 12.5, layout: {
+          'text-field': ['get', 'label'], 'text-font': ['Open Sans Semibold'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-allow-overlap': false },
+          paint: { 'text-color': '#F1E3B8', 'text-halo-color': 'rgba(20,25,30,0.9)', 'text-halo-width': 1.4 } })
+      }
+      m.getSource('comps').setData(fc || empty)
+    },
     // outline rezoning precedents (or clear them with null); fit the view to include `focus`
     showPrecedents: (fc, focus) => {
       const m = map.current; if (!m) return
