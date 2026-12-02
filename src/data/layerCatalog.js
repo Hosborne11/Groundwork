@@ -26,7 +26,7 @@ export const CATALOG = [
   // existing map layers
   { id: 'parcels', key: 'parcels', kind: 'builtin', category: 'boundaries', name: 'Parcel lines', locations: LOCATIONS, source: 'County GIS', desc: 'Property lines for every parcel. Visible from neighborhood zoom.' },
   { id: 'flood', key: 'flood', kind: 'builtin', category: 'environment', name: 'FEMA flood zones', locations: LOCATIONS, source: 'FEMA NFHL', desc: '100-year (1% annual) and 500-year floodplain and regulatory floodway.' },
-  { id: 'landcover', key: 'landcover', kind: 'builtin', category: 'environment', name: 'Land cover (satellite)', locations: LOCATIONS, source: 'Esri / Impact Observatory', desc: 'Trees, grass and pasture, crops, built area, and water from annual 10 m satellite imagery.' },
+  { id: 'landcover', key: 'landcover', kind: 'builtin', category: 'environment', name: 'Tree canopy', locations: LOCATIONS, source: 'USGS NLCD', desc: 'Percent tree canopy at 30 m, darker green for denser canopy. Useful for gauging clearing and tree save.' },
   { id: 'terrain', key: 'terrain', kind: 'builtin', category: 'environment', name: 'Terrain: relief and 5 ft contours', locations: LOCATIONS, source: 'USGS 3DEP', desc: 'Shaded relief with 5 ft contour lines from lidar elevation.' },
   { id: 'sewer', key: 'sewer', kind: 'builtin', category: 'utilities', name: 'Sewer mains', locations: LOCATIONS, source: 'City and county utilities', desc: 'Gravity sewer and force mains where the utility publishes them; Charlotte mains from rezoning reviews.' },
   { id: 'water', key: 'water', kind: 'builtin', category: 'utilities', name: 'Water mains', locations: LOCATIONS, source: 'City and county utilities', desc: 'Water distribution mains where the utility publishes them.' },

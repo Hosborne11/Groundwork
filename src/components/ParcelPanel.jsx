@@ -7,7 +7,7 @@ import { terrainFor } from '../lib/terrain'
 import { compsFor } from '../lib/comps'
 import LandComps from './LandComps'
 import ImageryHistory from './ImageryHistory'
-import { landCoverFor } from '../lib/landcover'
+import { canopyFor } from '../lib/landcover'
 import { meckTownZoning, yorkTownZoning, cabarrusCountyZoning } from '../lib/towns'
 import { tigerStreets, frontageFrom } from '../lib/indianTrail'
 import * as turf from '@turf/turf'
@@ -139,16 +139,15 @@ const compsItem = (c) => {
   if (!v?.count) return null
   return { label: 'Land comps', value: `$${Math.round(v.medianPerAc).toLocaleString()}/ac median`, detail: `${v.count} vacant-land sales within ${v.radius} mi, last ${v.years} yrs` }
 }
-async function landCoverCheck(parcel) {
-  const lc = await landCoverFor(parcel)
-  const pct = (v) => `${Math.round(v)}%`
-  const top = lc.classes.filter((c) => c.pct >= 5).slice(0, 3)
-  const trees = lc.classes.find((c) => c.id === 2), built = lc.classes.find((c) => c.id === 7)
-  const change = [trees && Math.abs(trees.pct - trees.was) >= 5 && `trees ${pct(trees.was)} → ${pct(trees.pct)}`, built && Math.abs(built.pct - built.was) >= 5 && `built ${pct(built.was)} → ${pct(built.pct)}`].filter(Boolean)
+async function canopyCheck(parcel) {
+  const c = await canopyFor(parcel)
+  const acres = parcel.properties.acres
+  const wooded = acres ? (acres * c.pct) / 100 : null
+  const change = c.was == null ? null : c.pct - c.was
   return {
     tone: 'none',
-    value: top.map((c) => `${pct(c.pct)} ${c.name.toLowerCase()}`).join(' · ') || 'No land cover data',
-    detail: [`${lc.year} satellite land cover`, change.length ? `since ${lc.first}: ${change.join(', ')}` : `little change since ${lc.first}`, 'Esri / Impact Observatory, 10 m'].join(' · '),
+    value: `${Math.round(c.pct)}% tree canopy${wooded != null ? ` · about ${wooded.toFixed(wooded < 10 ? 1 : 0)} of ${acres.toFixed(acres < 10 ? 1 : 0)} acres` : ''}`,
+    detail: [`${c.year}`, change == null ? null : Math.abs(change) < 5 ? `about the same in ${c.thenYear}` : `${Math.round(c.was)}% in ${c.thenYear}`, 'USGS NLCD tree canopy, 30 m'].filter(Boolean).join(' · '),
   }
 }
 
@@ -228,7 +227,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
   const frontageRow = useCheck(frontageCheck, parcel)
   const terrain = useCheck(terrainCheck, parcel)
   const comps = useCheck(compsCheck, parcel)
-  const landCover = useCheck(landCoverCheck, parcel)
+  const canopy = useCheck(canopyCheck, parcel)
   const soils = useCheck(soilsCheck, parcel)
   // pipe distances only where pipes are published (Charlotte Water records, Concord mains)
   const sewer = useCheck(isMeck ? cltSewerCheck : sewerCheck, parcel, !isYork && !isUnion)
@@ -310,7 +309,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       address: p.address, owner: p.owner, mail: p.mail, county: p.county, id: p.id, acres: p.acres, vacant: p.vacant, landUse: p.landUse,
       assessed: money(p.assessed), sale: `${sale}${deed ? ` (deed covers ${deed.count} parcels)` : ''}`,
       zoning: isMeck ? cltZoning?.code : zoningCheck?.value, place: isMeck && place ? `${place.name}${place.area ? ` · ${place.area}` : ''}` : null,
-      checks: [item('Road frontage', frontageRow), item('Terrain', terrain), compsItem(comps), item('Land cover', landCover), item('Floodplain', flood), item('Soils', soils), item('Sewer', sewer), item('Water', water), item('Utilities', yUtility), item('Land use plan', yLandUse)].filter(Boolean),
+      checks: [item('Road frontage', frontageRow), item('Terrain', terrain), compsItem(comps), item('Tree canopy', canopy), item('Floodplain', flood), item('Soils', soils), item('Sewer', sewer), item('Water', water), item('Utilities', yUtility), item('Land use plan', yLandUse)].filter(Boolean),
       summary: isMeck || itCode ? draftSummary : null,
       snapshot,
     })
@@ -378,7 +377,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       <Section title="Site conditions" defaultOpen={true}>
         <CheckRow label="Frontage" state={frontageRow} />
         <CheckRow label="Terrain" state={terrain} layerOn={layers?.terrain} onLayer={onLayer && (() => onLayer('terrain'))} />
-        <CheckRow label="Land cover" state={landCover} layerOn={layers?.landcover} onLayer={onLayer && (() => onLayer('landcover'))} />
+        <CheckRow label="Trees" state={canopy} layerOn={layers?.landcover} onLayer={onLayer && (() => onLayer('landcover'))} />
         <CheckRow label="Flood" state={flood} layerOn={layers?.flood} onLayer={onLayer && (() => onLayer('flood'))} />
         <CheckRow label="Soils" state={soils} />
         <CheckRow label="Sewer" swatch="#4BB07A" state={sewer} layerOn={layers?.sewer} onLayer={onLayer && (() => onLayer('sewer'))} />

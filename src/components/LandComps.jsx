@@ -9,7 +9,7 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.le
 /** Nearby vacant-land sales: median price per acre, a spread strip, and the sales list. */
 export default function LandComps({ state, acres, editor }) {
   const [sort, setSort] = useState('near')
-  const [similar, setSimilar] = useState(false)
+  const [similar, setSimilar] = useState(acres >= 1) // acreage compares against acreage, not finished lots
   const [showAll, setShowAll] = useState(false)
   const [hover, setHover] = useState(null)
   const data = state.status === 'done' ? state.value : null

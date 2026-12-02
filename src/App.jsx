@@ -15,7 +15,7 @@ import CountyPicker from './components/CountyPicker'
 import AssemblyPanel, { combineParcels, siteId } from './components/AssemblyPanel'
 import { loadCounties, countyAt } from './lib/counties'
 import { terrainTiles } from './lib/terrain'
-import { landCoverTiles } from './lib/landcover'
+import { canopyTiles } from './lib/landcover'
 import ExploreLayers from './components/ExploreLayers'
 import { useCatalogLayers } from './lib/catalogLayers'
 import { CATALOG } from './data/layerCatalog'
@@ -148,7 +148,7 @@ export default function App() {
           flood: { type: 'raster', tiles: [floodTiles()], tileSize: 512, attribution: 'FEMA NFHL' },
           terrainSlope: { type: 'raster', tiles: [terrainTiles('Hillshade Multidirectional')], tileSize: 512, minzoom: 12, attribution: 'USGS 3DEP' },
           terrainContours: { type: 'raster', tiles: [terrainTiles('Preset 5ft Contour Interval')], tileSize: 512, minzoom: 14 },
-          landcover: { type: 'raster', tiles: [landCoverTiles()], tileSize: 512, minzoom: 10, attribution: 'Esri / Impact Observatory land cover' },
+          landcover: { type: 'raster', tiles: [canopyTiles()], tileSize: 512, minzoom: 10, attribution: 'USGS NLCD tree canopy' },
           sewer: { type: 'geojson', data: turf.featureCollection([]), attribution: 'City of Concord' },
           water: { type: 'geojson', data: turf.featureCollection([]) },
           selected: { type: 'geojson', data: turf.featureCollection([]) },
