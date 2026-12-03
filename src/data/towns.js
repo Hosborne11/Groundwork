@@ -359,9 +359,51 @@ export const LINCOLNTON_RULES = {
 }
 export const LINCOLNTON_ORDER = ['LT:R-25', 'LT:R-15', 'LT:R-10', 'LT:R-8']
 
-export const TOWN_RULES = { ...CONCORD_RULES, ...MONROE_RULES, ...MATTHEWS_RULES, ...MINT_HILL_RULES, ...HUNTERSVILLE_RULES, ...PINEVILLE_RULES, ...KANNAPOLIS_RULES, ...HARRISBURG_RULES, ...WAXHAW_RULES, ...STALLINGS_RULES, ...CORNELIUS_RULES, ...DAVIDSON_RULES, ...YORK_COUNTY_RULES, ...FORT_MILL_RULES, ...TEGA_CAY_RULES, ...UNION_COUNTY_RULES, ...CABARRUS_COUNTY_RULES, ...ROCK_HILL_RULES, ...MOORESVILLE_RULES, ...TROUTMAN_RULES, ...IREDELL_COUNTY_RULES, ...CATAWBA_COUNTY_RULES, ...HICKORY_RULES, ...LINCOLN_COUNTY_RULES, ...LINCOLNTON_RULES }
-export const TOWN_ORDERS = { Concord: CONCORD_ORDER, Monroe: MONROE_ORDER, Matthews: MATTHEWS_ORDER, 'Mint Hill': MINT_HILL_ORDER, Huntersville: HUNTERSVILLE_ORDER, Pineville: PINEVILLE_ORDER, Kannapolis: KANNAPOLIS_ORDER, Harrisburg: HARRISBURG_ORDER, Waxhaw: WAXHAW_ORDER, Stallings: STALLINGS_ORDER, Cornelius: CORNELIUS_ORDER, 'York County': YORK_COUNTY_ORDER, 'Fort Mill': FORT_MILL_ORDER, 'Union County': UNION_COUNTY_ORDER, 'Cabarrus County': CABARRUS_COUNTY_ORDER, 'Rock Hill': ROCK_HILL_ORDER, Mooresville: MOORESVILLE_ORDER, Troutman: TROUTMAN_ORDER, 'Iredell County': IREDELL_COUNTY_ORDER, 'Catawba County': CATAWBA_COUNTY_ORDER, Hickory: HICKORY_ORDER, 'Lincoln County': LINCOLN_COUNTY_ORDER, Lincolnton: LINCOLNTON_ORDER }
-export const TOWN_SOURCES = { Concord: CONCORD_SOURCE, Monroe: MONROE_SOURCE, Matthews: MATTHEWS_SOURCE, 'Mint Hill': MINT_HILL_SOURCE, Huntersville: HUNTERSVILLE_SOURCE, Pineville: PINEVILLE_SOURCE, Kannapolis: KANNAPOLIS_SOURCE, Harrisburg: HARRISBURG_SOURCE, Waxhaw: WAXHAW_SOURCE, Stallings: STALLINGS_SOURCE, Cornelius: CORNELIUS_SOURCE, 'York County': YORK_COUNTY_SOURCE, 'Fort Mill': FORT_MILL_SOURCE, 'Union County': UNION_COUNTY_SOURCE, 'Cabarrus County': CABARRUS_COUNTY_SOURCE, 'Rock Hill': ROCK_HILL_SOURCE, Mooresville: MOORESVILLE_SOURCE, Troutman: TROUTMAN_SOURCE, 'Iredell County': IREDELL_COUNTY_SOURCE, 'Catawba County': CATAWBA_COUNTY_SOURCE, Hickory: HICKORY_SOURCE, 'Lincoln County': LINCOLN_COUNTY_SOURCE, Lincolnton: LINCOLNTON_SOURCE }
-export const TOWN_PLANS = { Concord: '2030 Land Use Plan', Monroe: 'Forward Monroe plan', Matthews: 'Envision Matthews land use plan', 'Mint Hill': 'Comprehensive Plan and Future Land Use map', Huntersville: '2040 Community Plan', Pineville: 'Comprehensive Plan and Residential Overlay District', Kannapolis: 'Comprehensive Plan', Harrisburg: 'Land Use Plan', Waxhaw: 'Comprehensive Plan', Stallings: 'Comprehensive Land Use Plan', Cornelius: 'Land Use Plan', 'York County': '2035 Comprehensive Plan', 'Fort Mill': 'Comprehensive Plan', 'Union County': '2050 Comprehensive Plan', 'Cabarrus County': 'area land use plans', 'Rock Hill': 'Comprehensive Plan Future Land Use Map', Mooresville: 'Comprehensive Land Use Plan', Troutman: 'Comprehensive Plan', 'Iredell County': 'Horizon 2030 Land Use Plan', 'Catawba County': 'small area plans', Hickory: 'Comprehensive Plan', 'Lincoln County': 'Blueprint 2043 land use plan', Lincolnton: 'Land Use Plan' }
+// City of Newton Code of Ordinances §102-202, Table 4-2 (area, height, bulk, and placement). R-20
+// and R-20A lots may drop to 15,000 sq ft (R-20A: 11,000 with public water and sewer); drafts use
+// 20,000. Newton is drafting a new UDO, so check for changes. Keys carry "NW:".
+export const NEWTON_SOURCE = 'Newton Code §102-202, Table 4-2'
+const nw = { jurisdiction: 'Newton', bonusTo: null, heightFt: 35 }
+export const NEWTON_RULES = {
+  'NW:R-20': { ...nw, label: 'R-20', minLotSf: 20000, minWidthFt: 100, frontFt: 40, sideFt: 10, rearFt: 40 },
+  'NW:R-20A': { ...nw, label: 'R-20A', minLotSf: 20000, minWidthFt: 100, frontFt: 40, sideFt: 10, rearFt: 40 },
+  'NW:R-11': { ...nw, label: 'R-11', minLotSf: 11000, minWidthFt: 75, frontFt: 35, sideFt: 10, rearFt: 30 },
+  'NW:R-9': { ...nw, label: 'R-9', minLotSf: 9000, minWidthFt: 75, frontFt: 25, sideFt: 8, rearFt: 25 },
+  'NW:R-7': { ...nw, label: 'R-7', minLotSf: 7000, minWidthFt: 60, frontFt: 25, sideFt: 8, rearFt: 25 },
+  'NW:R-7A': { ...nw, label: 'R-7A', minLotSf: 7000, minWidthFt: 60, frontFt: 25, sideFt: 8, rearFt: 25 },
+}
+export const NEWTON_ORDER = ['NW:R-20', 'NW:R-20A', 'NW:R-11', 'NW:R-9', 'NW:R-7', 'NW:R-7A']
+
+// City of Conover Land Development Code §311.1 dimensional requirements table. Side yards are wider
+// for two-story homes (R-20: 15 ft vs 10; R-9: 12 ft vs 8); drafts use the two-story figures. R-20
+// lots are 20,000 sq ft on well and septic (15,000 with community water, 9,000 with public water and
+// sewer); drafts use 20,000. NR (Neighborhood Residential) sets no minimum lot area. Keys carry "CV:".
+export const CONOVER_SOURCE = 'Conover Land Development Code §311.1'
+const cv = { jurisdiction: 'Conover', bonusTo: null, heightFt: 35 }
+export const CONOVER_RULES = {
+  'CV:R-20': { ...cv, label: 'R-20', minLotSf: 20000, minWidthFt: 100, frontFt: 40, sideFt: 15, rearFt: 40 },
+  'CV:R-9': { ...cv, label: 'R-9', minLotSf: 9000, minWidthFt: 75, frontFt: 25, sideFt: 12, rearFt: 25 },
+  'CV:R-9A': { ...cv, label: 'R-9A', minLotSf: 9000, minWidthFt: 75, frontFt: 25, sideFt: 12, rearFt: 25 },
+  'CV:NR': { ...cv, label: 'NR', minLotSf: 50 * 85, minWidthFt: 50, frontFt: 15, sideFt: 8, rearFt: 25, noMinLot: true },
+}
+export const CONOVER_ORDER = ['CV:R-20', 'CV:R-9', 'CV:R-9A', 'CV:NR']
+
+// Town of Maiden UDO Article 7.1 (residential districts, single-family detached). Rear yards are 20%
+// of the mean lot depth; drafts assume the typical depth for each lot size. Keys carry "MD:".
+export const MAIDEN_SOURCE = 'Maiden UDO Article 7.1'
+const md = { jurisdiction: 'Maiden', bonusTo: null, heightFt: 35 }
+export const MAIDEN_RULES = {
+  'MD:R-20': { ...md, label: 'R-20', minLotSf: 20000, minWidthFt: 100, frontFt: 40, sideFt: 12, rearFt: 40, rearNote: '20% of lot depth' },
+  'MD:R-15': { ...md, label: 'R-15', minLotSf: 15000, minWidthFt: 80, frontFt: 30, sideFt: 10, rearFt: 37, rearNote: '20% of lot depth' },
+  'MD:R-15 SF': { ...md, label: 'R-15 SF', minLotSf: 15000, minWidthFt: 80, frontFt: 30, sideFt: 10, rearFt: 37, rearNote: '20% of lot depth' },
+  'MD:R-11': { ...md, label: 'R-11', minLotSf: 11000, minWidthFt: 75, frontFt: 30, sideFt: 10, rearFt: 29, rearNote: '20% of lot depth' },
+  'MD:R-8': { ...md, label: 'R-8', minLotSf: 8000, minWidthFt: 70, frontFt: 30, sideFt: 10, rearFt: 23, rearNote: '20% of lot depth' },
+}
+export const MAIDEN_ORDER = ['MD:R-20', 'MD:R-15', 'MD:R-15 SF', 'MD:R-11', 'MD:R-8']
+
+export const TOWN_RULES = { ...CONCORD_RULES, ...MONROE_RULES, ...MATTHEWS_RULES, ...MINT_HILL_RULES, ...HUNTERSVILLE_RULES, ...PINEVILLE_RULES, ...KANNAPOLIS_RULES, ...HARRISBURG_RULES, ...WAXHAW_RULES, ...STALLINGS_RULES, ...CORNELIUS_RULES, ...DAVIDSON_RULES, ...YORK_COUNTY_RULES, ...FORT_MILL_RULES, ...TEGA_CAY_RULES, ...UNION_COUNTY_RULES, ...CABARRUS_COUNTY_RULES, ...ROCK_HILL_RULES, ...MOORESVILLE_RULES, ...TROUTMAN_RULES, ...IREDELL_COUNTY_RULES, ...CATAWBA_COUNTY_RULES, ...HICKORY_RULES, ...LINCOLN_COUNTY_RULES, ...LINCOLNTON_RULES, ...NEWTON_RULES, ...CONOVER_RULES, ...MAIDEN_RULES }
+export const TOWN_ORDERS = { Concord: CONCORD_ORDER, Monroe: MONROE_ORDER, Matthews: MATTHEWS_ORDER, 'Mint Hill': MINT_HILL_ORDER, Huntersville: HUNTERSVILLE_ORDER, Pineville: PINEVILLE_ORDER, Kannapolis: KANNAPOLIS_ORDER, Harrisburg: HARRISBURG_ORDER, Waxhaw: WAXHAW_ORDER, Stallings: STALLINGS_ORDER, Cornelius: CORNELIUS_ORDER, 'York County': YORK_COUNTY_ORDER, 'Fort Mill': FORT_MILL_ORDER, 'Union County': UNION_COUNTY_ORDER, 'Cabarrus County': CABARRUS_COUNTY_ORDER, 'Rock Hill': ROCK_HILL_ORDER, Mooresville: MOORESVILLE_ORDER, Troutman: TROUTMAN_ORDER, 'Iredell County': IREDELL_COUNTY_ORDER, 'Catawba County': CATAWBA_COUNTY_ORDER, Hickory: HICKORY_ORDER, 'Lincoln County': LINCOLN_COUNTY_ORDER, Lincolnton: LINCOLNTON_ORDER, Newton: NEWTON_ORDER, Conover: CONOVER_ORDER, Maiden: MAIDEN_ORDER }
+export const TOWN_SOURCES = { Concord: CONCORD_SOURCE, Monroe: MONROE_SOURCE, Matthews: MATTHEWS_SOURCE, 'Mint Hill': MINT_HILL_SOURCE, Huntersville: HUNTERSVILLE_SOURCE, Pineville: PINEVILLE_SOURCE, Kannapolis: KANNAPOLIS_SOURCE, Harrisburg: HARRISBURG_SOURCE, Waxhaw: WAXHAW_SOURCE, Stallings: STALLINGS_SOURCE, Cornelius: CORNELIUS_SOURCE, 'York County': YORK_COUNTY_SOURCE, 'Fort Mill': FORT_MILL_SOURCE, 'Union County': UNION_COUNTY_SOURCE, 'Cabarrus County': CABARRUS_COUNTY_SOURCE, 'Rock Hill': ROCK_HILL_SOURCE, Mooresville: MOORESVILLE_SOURCE, Troutman: TROUTMAN_SOURCE, 'Iredell County': IREDELL_COUNTY_SOURCE, 'Catawba County': CATAWBA_COUNTY_SOURCE, Hickory: HICKORY_SOURCE, 'Lincoln County': LINCOLN_COUNTY_SOURCE, Lincolnton: LINCOLNTON_SOURCE, Newton: NEWTON_SOURCE, Conover: CONOVER_SOURCE, Maiden: MAIDEN_SOURCE }
+export const TOWN_PLANS = { Concord: '2030 Land Use Plan', Monroe: 'Forward Monroe plan', Matthews: 'Envision Matthews land use plan', 'Mint Hill': 'Comprehensive Plan and Future Land Use map', Huntersville: '2040 Community Plan', Pineville: 'Comprehensive Plan and Residential Overlay District', Kannapolis: 'Comprehensive Plan', Harrisburg: 'Land Use Plan', Waxhaw: 'Comprehensive Plan', Stallings: 'Comprehensive Land Use Plan', Cornelius: 'Land Use Plan', 'York County': '2035 Comprehensive Plan', 'Fort Mill': 'Comprehensive Plan', 'Union County': '2050 Comprehensive Plan', 'Cabarrus County': 'area land use plans', 'Rock Hill': 'Comprehensive Plan Future Land Use Map', Mooresville: 'Comprehensive Land Use Plan', Troutman: 'Comprehensive Plan', 'Iredell County': 'Horizon 2030 Land Use Plan', 'Catawba County': 'small area plans', Hickory: 'Comprehensive Plan', 'Lincoln County': 'Blueprint 2043 land use plan', Lincolnton: 'Land Use Plan', Newton: 'Comprehensive Plan', Conover: 'Comprehensive Plan', Maiden: 'Comprehensive Plan' }
 // what a district is called on screen (Mint Hill's keys carry a town prefix)
 export const districtLabel = (code) => TOWN_RULES[code]?.label || code

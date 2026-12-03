@@ -103,8 +103,8 @@ async function unionZoningCheck(parcel) {
 // Iredell County: town or county zoning, Horizon 2030 land use plan
 // rule key for a zoning result: Mooresville "MV:", Troutman "TR:", unincorporated county "IC:"
 // Catawba ("CW:" county, "HK:" Hickory) and Lincoln ("LC:" county, "LT:" Lincolnton) rule keys
-const RULE_PREFIX = { 'Catawba County': 'CW', 'City of Hickory': 'HK', 'Lincoln County': 'LC', 'City of Lincolnton': 'LT' }
-const RULE_NAME = { CW: 'Catawba County', HK: 'Hickory', LC: 'Lincoln County', LT: 'Lincolnton' }
+const RULE_PREFIX = { 'Catawba County': 'CW', 'City of Hickory': 'HK', 'City of Newton': 'NW', 'City of Conover': 'CV', 'Town of Maiden': 'MD', 'Lincoln County': 'LC', 'City of Lincolnton': 'LT' }
+const RULE_NAME = { CW: 'Catawba County', HK: 'Hickory', NW: 'Newton', CV: 'Conover', MD: 'Maiden', LC: 'Lincoln County', LT: 'Lincolnton' }
 const sourceKey = (z) => (RULE_PREFIX[z.source] && z.code ? `${RULE_PREFIX[z.source]}:${z.code}` : null)
 const iredellKey = (z) => (z.source === 'Iredell County' ? `IC:${z.code}` : z.town === 'Mooresville' ? `MV:${z.code}` : z.town === 'Troutman' ? `TR:${z.code}` : null)
 async function iredellZoningCheck(parcel) {
@@ -416,7 +416,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
             {itRule.maxDensity && <><dt>Max density</dt><dd>{itRule.densityNote ? itRule.densityNote.charAt(0).toUpperCase() + itRule.densityNote.slice(1) : `${itRule.maxDensity} units per acre`}</dd></>}
             {!itRule.maxDensity && itRule.densityNote && <><dt>Lots</dt><dd>{itRule.densityNote.charAt(0).toUpperCase() + itRule.densityNote.slice(1)}</dd></>}
             <dt>Front setback</dt><dd>{itRule.frontFt != null ? `${itRule.frontFt} ft${itRule.frontMajorFt ? ` (${itRule.frontMajorFt} ft on thoroughfares)` : ''}` : 'Set by build-to lines (drafts assume 20 ft)'}</dd>
-            <dt>Side / rear setback</dt><dd>{itRule.sideFt} ft / {itRule.rearFt} ft</dd>
+            <dt>Side / rear setback</dt><dd>{itRule.sideFt} ft / {itRule.rearFt} ft{itRule.rearNote ? ` (rear is ${itRule.rearNote}; drafts assume ${itRule.rearFt} ft)` : ''}</dd>
             <dt>Max height</dt><dd>{itRule.stories ? `${itRule.stories} stories` : `${itRule.heightFt} ft`}{itRule.coverage ? ` · coverage ${itRule.coverage}` : ''}</dd>
             {itRule.apt && <><dt>Apartments</dt><dd>Allowed, up to {itRule.apt.density} units per acre and {itRule.apt.stories} stories</dd></>}
           </dl>

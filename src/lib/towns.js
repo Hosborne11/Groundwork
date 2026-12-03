@@ -458,6 +458,12 @@ export const hickoryApprovalContext = (parcel, key) => unionZonedContext(parcel,
   town: 'Hickory', layer: CATAWBA_ZONING, field: 'Zoning', code: key.replace(/^HK:/, ''), filter: "District = 'Hickory'",
   intense: /^(R-3|R-4|NC|C-|OI|IND|PD|MU)/, area: 'Shape.STArea()',
 })
+const catawbaTownContext = (town, prefix, intense) => (parcel, key) => unionZonedContext(parcel, key, {
+  town, layer: CATAWBA_ZONING, field: 'Zoning', code: key.replace(new RegExp(`^${prefix}:`), ''), filter: `District = '${town}'`, intense, area: 'Shape.STArea()',
+})
+export const newtonApprovalContext = catawbaTownContext('Newton', 'NW', /^(R-9|R-7|P-1|B-|M-|EM|PD|321)/)
+export const conoverApprovalContext = catawbaTownContext('Conover', 'CV', /^(R-9|NR|NC|MX|CC|COI|B-|M-|EM|P-1)/)
+export const maidenApprovalContext = catawbaTownContext('Maiden', 'MD', /^(R-11|R-8|C-|M-|O-I|321|CZ)/)
 const LINCOLN_ZONING = (n) => `/gis/lincoln/Server_OperationalSP/MapServer/${n}`
 export const lincolnCountyApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
   town: 'Lincoln County', layer: LINCOLN_ZONING(25), field: 'ZONECODE', code: key.replace(/^LC:/, ''),
