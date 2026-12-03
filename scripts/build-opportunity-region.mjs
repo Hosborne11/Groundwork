@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 /**
- * Builds opportunity hexagons for Cabarrus County, NC and York County, SC:
- *   public/data/opportunity-cabarrus.json
- *   public/data/opportunity-york.json
- *   public/data/opportunity-union.json
+ * Builds opportunity hexagons for the counties around Mecklenburg:
+ *   public/data/opportunity-cabarrus.json, -york.json, -union.json, -iredell.json, -catawba.json, -lincoln.json
  *
- *   npm run data:opportunity-region            (both counties)
+ *   npm run data:opportunity-region            (every county)
  *   npm run data:opportunity-region cabarrus   (one county)
  *
  * Same hexagon grid and signals as the Mecklenburg build, using what each county publishes.
@@ -356,7 +354,111 @@ async function union() {
   console.log(`  ${vacant.length} vacant home and farm parcels, ${deeds} land sales (by deed), ${homes.length} homes built since ${FIRST_YEAR}`)
 }
 
+/* ---------------- Iredell, Catawba, and Lincoln counties, NC ---------------- */
+// Shared shape: vacant land, vacant-land sales, and (where recorded) new homes by year built.
+const mdy = (s) => {
+  const m = String(s || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/)
+  if (!m) return null
+  let y = +m[3]
+  if (m[3].length === 2) y += y > NOW.getFullYear() % 100 ? 1900 : 2000
+  return Date.UTC(y, +m[1] - 1, +m[2])
+}
+const saleYears = (field, twoDigit) => YEARS.map((y) => `${field} LIKE '%${twoDigit ? `/${String(y).slice(2)}` : y}'`).join(' OR ')
+
+async function simpleCounty({ name, geoid, prefix, file, url, pageSize, vacantWhere, acresField, idField, salesWhere, saleFields, toSale, builtWhere, builtYear, notes }) {
+  console.log(`${name.toUpperCase()} COUNTY`)
+  const { county, hexes, hexAt } = await makeGrid(geoid, prefix)
+  const geo = { returnGeometry: true, outSR: 4326, maxAllowableOffset: 0.0002, geometryPrecision: 5 }
+  const vacant = await getAll(url, { where: vacantWhere, outFields: `${idField},${acresField}`, ...geo }, 'vacant parcels', pageSize)
+  addVacant(vacant, hexAt, acresField)
+  const sold = await getAll(url, { where: salesWhere, outFields: saleFields, ...geo }, 'vacant-land sales', pageSize)
+  const deeds = addSales(sold.filter((f) => f.geometry).map((f) => toSale(f.properties, f)).filter((x) => x && x.date && x.price > 1000), hexAt)
+  let homes = []
+  if (builtWhere) {
+    homes = await getAll(url, { where: builtWhere, outFields: `${idField},${builtYear}`, ...geo }, 'homes built since 2020', pageSize)
+    for (const f of homes) {
+      const h = hexAt(centerOf(f))
+      if (!h) continue
+      const y = Number(f.properties[builtYear])
+      const iy = y - FIRST_YEAR; if (iy >= 0 && iy < YEARS.length) h.t.built[iy]++
+      if (y >= NOW.getFullYear() - 2) h.m.newHomes++
+    }
+  }
+  await addRoadNames(county, hexes, hexAt)
+  finishTrends(hexes)
+  await write(file, {
+    county: name,
+    factors: ['sales', 'trend', 'land', ...(builtWhere ? ['building'] : [])],
+    measures: ['sales', ...(builtWhere ? ['built'] : [])],
+    notes,
+  }, hexes)
+  console.log(`  ${vacant.length} vacant parcels, ${deeds} land sales (by deed)${builtWhere ? `, ${homes.length} homes built since ${FIRST_YEAR}` : ''}`)
+}
+
+// Iredell: the sale fields hold the last sale and say whether it included a building; the deed
+// fields hold the latest deed, which is the sale's deed only when the dates match.
+const iredell = () => simpleCounty({
+  name: 'Iredell', geoid: '37097', prefix: 'i', file: 'public/data/opportunity-iredell.json', pageSize: 2000,
+  url: 'https://maps.iredellcountync.gov/server/rest/services/Data/TaxSQL_Parcels/FeatureServer/0',
+  vacantWhere: 'Bldg_Value = 0', acresField: 'TaxAcres', idField: 'PIN',
+  salesWhere: `Sale_Is_Improved = 'V' AND Sale_Yr >= ${FIRST_YEAR} AND Sales_Price > 1000`,
+  saleFields: 'PIN,Sales_Price,Sale_Date,DWBook,DWPage,DeedDate,TaxAcres',
+  toSale: (p, f) => {
+    const date = mdy(p.Sale_Date); if (!date) return null
+    const d = new Date(date), deedIsSale = String(p.DeedDate || '').slice(0, 6) === `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+    return { id: p.PIN, price: Number(p.Sales_Price), date, book: deedIsSale ? p.DWBook : `sale ${p.Sale_Date}`, page: deedIsSale ? p.DWPage : String(p.Sales_Price), acres: Number(p.TaxAcres) || acresOf(f), pt: centerOf(f) }
+  },
+  builtWhere: `AYB >= ${FIRST_YEAR}`, builtYear: 'AYB',
+  notes: {
+    sales: 'Iredell keeps only each parcel’s most recent sale, so earlier years are undercounted.',
+    building: 'Buildings by year built.',
+  },
+})
+
+// Catawba: money and dates are stored as text ("$45,000", "03/14/25"), so years are matched by pattern.
+const catawba = () => simpleCounty({
+  name: 'Catawba', geoid: '37035', prefix: 'w', file: 'public/data/opportunity-catawba.json', pageSize: 1000,
+  url: 'https://arcgis2.catawbacountync.gov/arcgis/rest/services/energov/ugly_map/MapServer/0',
+  vacantWhere: "Total_Buildings_Value IN ('0', '$0')", acresField: 'Caculated_Acreage', idField: 'PIN',
+  salesWhere: `Total_Buildings_Value IN ('0', '$0') AND (${saleYears('Sale_Date', true)})`,
+  saleFields: 'PIN,Sale_Amount,Sale_Date,Deed_Book,Deed_Page,Deed_Date,Caculated_Acreage',
+  toSale: (p, f) => {
+    const date = mdy(p.Sale_Date); if (!date) return null
+    const dd = mdy(p.Deed_Date), d = new Date(date), e = dd && new Date(dd)
+    const deedIsSale = !!(e && e.getUTCFullYear() === d.getUTCFullYear() && e.getUTCMonth() === d.getUTCMonth())
+    const price = Number(String(p.Sale_Amount || '').replace(/[$,]/g, ''))
+    return { id: p.PIN, price, date, book: deedIsSale ? p.Deed_Book : `sale ${p.Sale_Date}`, page: deedIsSale ? p.Deed_Page : String(price), acres: Number(p.Caculated_Acreage) || acresOf(f), pt: centerOf(f) }
+  },
+  builtWhere: `Year_Built >= '${FIRST_YEAR}' AND Year_Built < '2100'`, builtYear: 'Year_Built',
+  notes: {
+    sales: 'Parcels that are vacant now and sold since 2020; Catawba keeps only each parcel’s most recent sale.',
+    building: 'Buildings by year built.',
+  },
+})
+
+// Lincoln: the parcel layer flags vacant land; it doesn't publish year built.
+const lincoln = () => simpleCounty({
+  name: 'Lincoln', geoid: '37109', prefix: 'l', file: 'public/data/opportunity-lincoln.json', pageSize: 2500,
+  url: 'https://arcgisserver.lincolncountync.gov/arcgis/rest/services/Server_OperationalSP/MapServer/6',
+  vacantWhere: "VACANT = 'YES'", acresField: 'ACRE', idField: 'PIN',
+  salesWhere: `VACANT = 'YES' AND SALEPRICE > 1000 AND (${saleYears('SDATE', false)})`,
+  saleFields: 'PIN,SALEPRICE,SDATE,DEEDBK,DEEDPG,DEEDYR,ACRE',
+  toSale: (p, f) => {
+    const date = mdy(p.SDATE); if (!date) return null
+    const deedIsSale = Number(p.DEEDYR) === new Date(date).getUTCFullYear()
+    return { id: p.PIN, price: Number(p.SALEPRICE), date, book: deedIsSale ? p.DEEDBK : `sale ${p.SDATE}`, page: deedIsSale ? p.DEEDPG : String(p.SALEPRICE), acres: Number(p.ACRE) || acresOf(f), pt: centerOf(f) }
+  },
+  notes: {
+    sales: 'Parcels that are vacant now and sold since 2020; Lincoln keeps only each parcel’s most recent sale.',
+  },
+})
+
 const which = (process.argv[2] || 'all').toLowerCase()
 if (which === 'all' || which === 'cabarrus') await cabarrus()
 if (which === 'all' || which === 'york') await york()
 if (which === 'all' || which === 'union') await union()
+// each of these runs on its own, so one county's server being down doesn't stop the others
+for (const [name, run] of [['iredell', iredell], ['catawba', catawba], ['lincoln', lincoln]]) {
+  if (which !== 'all' && which !== name) continue
+  try { await run() } catch (e) { console.log(`\n  ${name} skipped: ${e.message}`); process.exitCode = 1 }
+}

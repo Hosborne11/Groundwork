@@ -49,7 +49,7 @@ jobs:
         continue-on-error: true
         run: npm run data:opportunity
 
-      - name: Cabarrus, York, and Union opportunity map
+      - name: Cabarrus, York, Union, Iredell, Catawba, and Lincoln opportunity map
         id: region
         continue-on-error: true
         run: npm run data:opportunity-region
@@ -88,7 +88,7 @@ jobs:
         run: |
           echo "Charlotte Water: ${{ steps.water.outcome }}"
           echo "Mecklenburg: ${{ steps.meck.outcome }}"
-          echo "Cabarrus, York, and Union: ${{ steps.region.outcome }}"
+          echo "Cabarrus, York, Union, Iredell, Catawba, and Lincoln: ${{ steps.region.outcome }}"
           echo "Schools: ${{ steps.schools.outcome }}"
           echo "Drive times: ${{ steps.commute.outcome }}"
           exit 1

@@ -1,7 +1,7 @@
 // Opportunity scoring for the hexagon grid built by `npm run data:opportunity`.
 // Each factor becomes a percentile across the county; the score is a weighted blend (0–100).
 
-const DATA_URLS = ['/data/opportunity-meck.json', '/data/opportunity-cabarrus.json', '/data/opportunity-york.json', '/data/opportunity-union.json']
+const DATA_URLS = ['meck', 'cabarrus', 'york', 'union', 'iredell', 'catawba', 'lincoln'].map((c) => `/data/opportunity-${c}.json`) // a county without a file yet is skipped
 const ALL_FACTORS = ['rezoning', 'sales', 'trend', 'land', 'utilities', 'plan']
 const ALL_MEASURES = ['filed', 'approved', 'sales']
 

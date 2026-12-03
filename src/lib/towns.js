@@ -361,10 +361,10 @@ export const waxhawApprovalContext = (parcel, key) => unionZonedContext(parcel, 
 export const stallingsApprovalContext = (parcel, key) => unionZonedContext(parcel, key, { town: 'Stallings', layer: '/gis/union/UNION_COUNTY_LAYERS/MapServer/181', field: 'CurrentZon', code: key, intense: /^(SFR-3|MFT|TC|MU|C|I|O)/ })
 
 /** Union County town layers: parcels already zoned the scenario district nearby (no case data). */
-async function unionZonedContext(parcel, key, { town, layer, field, code, intense: hot, oid = 'OBJECTID', area = 'SHAPE.STArea()', sqftPerUnit = 1 }) {
+async function unionZonedContext(parcel, key, { town, layer, field, code, intense: hot, oid = 'OBJECTID', area = 'SHAPE.STArea()', sqftPerUnit = 1, filter = '' }) {
   const c = turf.pointOnFeature(parcel).geometry.coordinates
   const stats = (miles) => getJSON(`${layer}/query`, {
-    ...nearPoint(c), distance: miles, where: `${field} = '${code}'`,
+    ...nearPoint(c), distance: miles, where: `${field} = '${code}'${filter ? ` AND ${filter}` : ''}`,
     outStatistics: JSON.stringify([{ statisticType: 'count', onStatisticField: oid, outStatisticFieldName: 'n' }, { statisticType: 'sum', onStatisticField: area, outStatisticFieldName: 'sf' }]), f: 'json',
   })
   const [s2, s5, roads, zones] = await Promise.allSettled([
@@ -446,6 +446,26 @@ export const troutmanApprovalContext = (parcel, key) => unionZonedContext(parcel
 export const iredellCountyApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
   town: 'Iredell County', layer: IRE_ZONING(0), field: 'ZONING', code: key.replace(/^IC:/, ''),
   intense: /^(R-12|R-10|R-8|RO|OI|NB|HB|GB|CB|SC|M-|PRD|PUD)/, area: 'SHAPE.STArea()',
+})
+
+/* ---------- Catawba and Lincoln counties (no case data) ---------- */
+const CATAWBA_ZONING = '/gis/catawba/energov/ugly_map/MapServer/7' // county and towns in one layer
+export const catawbaCountyApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Catawba County', layer: CATAWBA_ZONING, field: 'Zoning', code: key.replace(/^CW:/, ''), filter: "District = 'County'",
+  intense: /^(R-12|R-10|R-7|O-I|RC|HC|LI|GI|PD|VC|MHP|321)/, area: 'Shape.STArea()',
+})
+export const hickoryApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Hickory', layer: CATAWBA_ZONING, field: 'Zoning', code: key.replace(/^HK:/, ''), filter: "District = 'Hickory'",
+  intense: /^(R-3|R-4|NC|C-|OI|IND|PD|MU)/, area: 'Shape.STArea()',
+})
+const LINCOLN_ZONING = (n) => `/gis/lincoln/Server_OperationalSP/MapServer/${n}`
+export const lincolnCountyApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Lincoln County', layer: LINCOLN_ZONING(25), field: 'ZONECODE', code: key.replace(/^LC:/, ''),
+  intense: /^(R-MR|R-MF|O-R|B-|I-|PD-)/,
+})
+export const lincolntonApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Lincolnton', layer: LINCOLN_ZONING(23), field: 'ZONECODE', code: key.replace(/^LT:/, ''),
+  intense: /^(R-8|RMF|R-O|PRD|N-B|G-B|C-B|CBT|CC|GMC|H-C|O-I|P-B|TID)/,
 })
 
 /* ---------- Cabarrus County (unincorporated): county zoning layer ---------- */

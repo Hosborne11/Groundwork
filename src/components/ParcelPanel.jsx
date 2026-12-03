@@ -102,6 +102,10 @@ async function unionZoningCheck(parcel) {
 
 // Iredell County: town or county zoning, Horizon 2030 land use plan
 // rule key for a zoning result: Mooresville "MV:", Troutman "TR:", unincorporated county "IC:"
+// Catawba ("CW:" county, "HK:" Hickory) and Lincoln ("LC:" county, "LT:" Lincolnton) rule keys
+const RULE_PREFIX = { 'Catawba County': 'CW', 'City of Hickory': 'HK', 'Lincoln County': 'LC', 'City of Lincolnton': 'LT' }
+const RULE_NAME = { CW: 'Catawba County', HK: 'Hickory', LC: 'Lincoln County', LT: 'Lincolnton' }
+const sourceKey = (z) => (RULE_PREFIX[z.source] && z.code ? `${RULE_PREFIX[z.source]}:${z.code}` : null)
 const iredellKey = (z) => (z.source === 'Iredell County' ? `IC:${z.code}` : z.town === 'Mooresville' ? `MV:${z.code}` : z.town === 'Troutman' ? `TR:${z.code}` : null)
 async function iredellZoningCheck(parcel) {
   const z = await iredellZoning(parcel)
@@ -326,6 +330,8 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       ? { name: 'York County', code: `YC:${yZoning.code}`, rule: TOWN_RULES[`YC:${yZoning.code}`], source: TOWN_SOURCES['York County'], kind: 'residential (unincorporated)' }
     : isIredell && iZoning.status === 'done' && !iZoning.conditional && iredellKey(iZoning) && TOWN_RULES[iredellKey(iZoning)]
       ? { name: iredellKey(iZoning).startsWith('IC:') ? 'Iredell County' : iZoning.town, code: iredellKey(iZoning), rule: TOWN_RULES[iredellKey(iZoning)], source: TOWN_SOURCES[iredellKey(iZoning).startsWith('IC:') ? 'Iredell County' : iZoning.town], kind: iredellKey(iZoning).startsWith('IC:') ? 'residential (unincorporated)' : 'residential' }
+    : (isCatawba ? caZoning : isLincoln ? lnZoning : {}).status === 'done' && !(isCatawba ? caZoning : lnZoning).conditional && TOWN_RULES[sourceKey(isCatawba ? caZoning : lnZoning)]
+      ? (() => { const k = sourceKey(isCatawba ? caZoning : lnZoning), n = RULE_NAME[k.split(':')[0]]; return { name: n, code: k, rule: TOWN_RULES[k], source: TOWN_SOURCES[n], kind: /County/.test(n) ? 'residential (unincorporated)' : 'residential' } })()
     : harrKey ? { name: 'Harrisburg', code: harrKey, rule: TOWN_RULES[harrKey], source: TOWN_SOURCES.Harrisburg, kind: 'residential' }
     : meckTown?.key && TOWN_RULES[meckTown.key] && !meckTown.conditional && !TOWN_RULES[meckTown.key].conditionalOnly && !TOWN_RULES[meckTown.key].noDraft
       ? { name: meckTown.town, code: meckTown.key, rule: TOWN_RULES[meckTown.key], source: TOWN_SOURCES[meckTown.town], kind: 'residential' } : null

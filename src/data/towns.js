@@ -301,9 +301,67 @@ export const IREDELL_COUNTY_RULES = {
 }
 export const IREDELL_COUNTY_ORDER = ['IC:RU-R', 'IC:RA', 'IC:RR', 'IC:R-20', 'IC:R-12']
 
-export const TOWN_RULES = { ...CONCORD_RULES, ...MONROE_RULES, ...MATTHEWS_RULES, ...MINT_HILL_RULES, ...HUNTERSVILLE_RULES, ...PINEVILLE_RULES, ...KANNAPOLIS_RULES, ...HARRISBURG_RULES, ...WAXHAW_RULES, ...STALLINGS_RULES, ...CORNELIUS_RULES, ...DAVIDSON_RULES, ...YORK_COUNTY_RULES, ...FORT_MILL_RULES, ...TEGA_CAY_RULES, ...UNION_COUNTY_RULES, ...CABARRUS_COUNTY_RULES, ...ROCK_HILL_RULES, ...MOORESVILLE_RULES, ...TROUTMAN_RULES, ...IREDELL_COUNTY_RULES }
-export const TOWN_ORDERS = { Concord: CONCORD_ORDER, Monroe: MONROE_ORDER, Matthews: MATTHEWS_ORDER, 'Mint Hill': MINT_HILL_ORDER, Huntersville: HUNTERSVILLE_ORDER, Pineville: PINEVILLE_ORDER, Kannapolis: KANNAPOLIS_ORDER, Harrisburg: HARRISBURG_ORDER, Waxhaw: WAXHAW_ORDER, Stallings: STALLINGS_ORDER, Cornelius: CORNELIUS_ORDER, 'York County': YORK_COUNTY_ORDER, 'Fort Mill': FORT_MILL_ORDER, 'Union County': UNION_COUNTY_ORDER, 'Cabarrus County': CABARRUS_COUNTY_ORDER, 'Rock Hill': ROCK_HILL_ORDER, Mooresville: MOORESVILLE_ORDER, Troutman: TROUTMAN_ORDER, 'Iredell County': IREDELL_COUNTY_ORDER }
-export const TOWN_SOURCES = { Concord: CONCORD_SOURCE, Monroe: MONROE_SOURCE, Matthews: MATTHEWS_SOURCE, 'Mint Hill': MINT_HILL_SOURCE, Huntersville: HUNTERSVILLE_SOURCE, Pineville: PINEVILLE_SOURCE, Kannapolis: KANNAPOLIS_SOURCE, Harrisburg: HARRISBURG_SOURCE, Waxhaw: WAXHAW_SOURCE, Stallings: STALLINGS_SOURCE, Cornelius: CORNELIUS_SOURCE, 'York County': YORK_COUNTY_SOURCE, 'Fort Mill': FORT_MILL_SOURCE, 'Union County': UNION_COUNTY_SOURCE, 'Cabarrus County': CABARRUS_COUNTY_SOURCE, 'Rock Hill': ROCK_HILL_SOURCE, Mooresville: MOORESVILLE_SOURCE, Troutman: TROUTMAN_SOURCE, 'Iredell County': IREDELL_COUNTY_SOURCE }
-export const TOWN_PLANS = { Concord: '2030 Land Use Plan', Monroe: 'Forward Monroe plan', Matthews: 'Envision Matthews land use plan', 'Mint Hill': 'Comprehensive Plan and Future Land Use map', Huntersville: '2040 Community Plan', Pineville: 'Comprehensive Plan and Residential Overlay District', Kannapolis: 'Comprehensive Plan', Harrisburg: 'Land Use Plan', Waxhaw: 'Comprehensive Plan', Stallings: 'Comprehensive Land Use Plan', Cornelius: 'Land Use Plan', 'York County': '2035 Comprehensive Plan', 'Fort Mill': 'Comprehensive Plan', 'Union County': '2050 Comprehensive Plan', 'Cabarrus County': 'area land use plans', 'Rock Hill': 'Comprehensive Plan Future Land Use Map', Mooresville: 'Comprehensive Land Use Plan', Troutman: 'Comprehensive Plan', 'Iredell County': 'Horizon 2030 Land Use Plan' }
+// Catawba County Unified Development Ordinance Table 44-404-1 (dimensional standards), for
+// unincorporated land. R-20 lots may be 15,000 sq ft with public water and/or sewer; drafts use
+// 20,000. Density caps apply only to cluster subdivisions, so conventional drafts have none. Keys carry "CW:".
+export const CATAWBA_COUNTY_SOURCE = 'Catawba County UDO Table 44-404-1'
+const cw = { jurisdiction: 'Catawba County', bonusTo: null, heightFt: 45 }
+export const CATAWBA_COUNTY_RULES = {
+  'CW:RCon': { ...cw, label: 'RCon', minLotSf: 217800, minWidthFt: 250, frontFt: 100, sideFt: 30, rearFt: 50 },
+  'CW:R-80': { ...cw, label: 'R-80', minLotSf: 80000, minWidthFt: 150, frontFt: 30, sideFt: 15, rearFt: 30 },
+  'CW:R-40': { ...cw, label: 'R-40', minLotSf: 40000, minWidthFt: 100, frontFt: 30, sideFt: 15, rearFt: 30 },
+  'CW:R-30': { ...cw, label: 'R-30', minLotSf: 30000, minWidthFt: 75, frontFt: 30, sideFt: 15, rearFt: 30 },
+  'CW:R-20': { ...cw, label: 'R-20', minLotSf: 20000, minWidthFt: 75, frontFt: 30, sideFt: 15, rearFt: 30 },
+  'CW:R-15': { ...cw, label: 'R-15', minLotSf: 15000, minWidthFt: 75, frontFt: 30, sideFt: 15, rearFt: 30 },
+  'CW:R-12': { ...cw, label: 'R-12', minLotSf: 12000, minWidthFt: 75, frontFt: 20, sideFt: 10, rearFt: 20 },
+  'CW:R-10': { ...cw, label: 'R-10', minLotSf: 10000, minWidthFt: 60, frontFt: 20, sideFt: 10, rearFt: 20 },
+  'CW:R-7': { ...cw, label: 'R-7', minLotSf: 7000, minWidthFt: 60, frontFt: 20, sideFt: 10, rearFt: 20 },
+}
+export const CATAWBA_COUNTY_ORDER = ['CW:RCon', 'CW:R-80', 'CW:R-40', 'CW:R-30', 'CW:R-20', 'CW:R-15', 'CW:R-12', 'CW:R-10', 'CW:R-7']
+
+// City of Hickory Land Development Code (updated Aug 20, 2024), Sec. 3.1.2 (density) and Sec. 7.1
+// (single-family detached dimensions). Keys carry "HK:".
+export const HICKORY_SOURCE = 'Hickory Land Development Code Secs. 3.1.2 and 7.1 (updated Aug 2024)'
+const hk = { jurisdiction: 'Hickory', bonusTo: null, heightFt: 35 }
+export const HICKORY_RULES = {
+  'HK:R-1': { ...hk, label: 'R-1', minLotSf: 21780, minWidthFt: 100, maxDensity: 2, frontFt: 40, sideFt: 10, rearFt: 25 },
+  'HK:R-2': { ...hk, label: 'R-2', minLotSf: 10890, minWidthFt: 80, maxDensity: 4, frontFt: 20, sideFt: 10, rearFt: 20 },
+  'HK:R-3': { ...hk, label: 'R-3', minLotSf: 5445, minWidthFt: 50, maxDensity: 8, frontFt: 20, sideFt: 5, rearFt: 20, heightFt: 40 },
+  'HK:R-4': { ...hk, label: 'R-4', minLotSf: 3630, minWidthFt: 40, maxDensity: 20, frontFt: 20, sideFt: 5, rearFt: 10, heightFt: 50 },
+}
+export const HICKORY_ORDER = ['HK:R-1', 'HK:R-2', 'HK:R-3', 'HK:R-4']
+
+// Lincoln County UDO §2.4.5, conventional residential subdivisions (single-family detached). Every
+// residential district uses 0.75-acre lots (R-R one acre); conservation subdivisions trade smaller
+// lots for 50% open space. Keys carry "LC:".
+export const LINCOLN_COUNTY_SOURCE = 'Lincoln County UDO §2.4.5 (conventional residential subdivisions)'
+const lc = { jurisdiction: 'Lincoln County', bonusTo: null, heightFt: 35 }
+export const LINCOLN_COUNTY_RULES = {
+  'LC:R-R': { ...lc, label: 'R-R', minLotSf: 43560, minWidthFt: 100, frontFt: 30, sideFt: 10, rearFt: 40 },
+  'LC:R-T': { ...lc, label: 'R-T', minLotSf: 32670, minWidthFt: 100, frontFt: 30, sideFt: 10, rearFt: 40 },
+  'LC:R-S': { ...lc, label: 'R-S', minLotSf: 32670, minWidthFt: 100, frontFt: 30, sideFt: 10, rearFt: 40 },
+  'LC:R-SF': { ...lc, label: 'R-SF', minLotSf: 32670, minWidthFt: 100, frontFt: 30, sideFt: 10, rearFt: 40 },
+  'LC:R-20': { ...lc, label: 'R-20', minLotSf: 32670, minWidthFt: 100, frontFt: 30, sideFt: 10, rearFt: 30 },
+  'LC:R-14': { ...lc, label: 'R-14', minLotSf: 32670, minWidthFt: 100, frontFt: 30, sideFt: 10, rearFt: 30 },
+}
+export const LINCOLN_COUNTY_ORDER = ['LC:R-R', 'LC:R-T', 'LC:R-S', 'LC:R-SF', 'LC:R-20', 'LC:R-14']
+
+// City of Lincolnton Zoning Ordinance §§153.105-153.108. R-25 lots are 25,000 sq ft with a 50 ft
+// front yard without public water and sewer (20,000 sq ft and 40 ft with both); drafts use the
+// larger figures. Keys carry "LT:".
+export const LINCOLNTON_SOURCE = 'Lincolnton Zoning Ordinance §§153.105-153.108'
+const lt = { jurisdiction: 'Lincolnton', bonusTo: null, heightFt: 35 }
+export const LINCOLNTON_RULES = {
+  'LT:R-25': { ...lt, label: 'R-25', minLotSf: 25000, minWidthFt: 100, frontFt: 50, sideFt: 10, rearFt: 40 },
+  'LT:R-15': { ...lt, label: 'R-15', minLotSf: 15000, minWidthFt: 90, frontFt: 35, sideFt: 10, rearFt: 25 },
+  'LT:R-10': { ...lt, label: 'R-10', minLotSf: 10000, minWidthFt: 80, frontFt: 35, sideFt: 10, rearFt: 25 },
+  'LT:R-8': { ...lt, label: 'R-8', minLotSf: 6000, minWidthFt: 70, frontFt: 30, sideFt: 10, rearFt: 25 },
+}
+export const LINCOLNTON_ORDER = ['LT:R-25', 'LT:R-15', 'LT:R-10', 'LT:R-8']
+
+export const TOWN_RULES = { ...CONCORD_RULES, ...MONROE_RULES, ...MATTHEWS_RULES, ...MINT_HILL_RULES, ...HUNTERSVILLE_RULES, ...PINEVILLE_RULES, ...KANNAPOLIS_RULES, ...HARRISBURG_RULES, ...WAXHAW_RULES, ...STALLINGS_RULES, ...CORNELIUS_RULES, ...DAVIDSON_RULES, ...YORK_COUNTY_RULES, ...FORT_MILL_RULES, ...TEGA_CAY_RULES, ...UNION_COUNTY_RULES, ...CABARRUS_COUNTY_RULES, ...ROCK_HILL_RULES, ...MOORESVILLE_RULES, ...TROUTMAN_RULES, ...IREDELL_COUNTY_RULES, ...CATAWBA_COUNTY_RULES, ...HICKORY_RULES, ...LINCOLN_COUNTY_RULES, ...LINCOLNTON_RULES }
+export const TOWN_ORDERS = { Concord: CONCORD_ORDER, Monroe: MONROE_ORDER, Matthews: MATTHEWS_ORDER, 'Mint Hill': MINT_HILL_ORDER, Huntersville: HUNTERSVILLE_ORDER, Pineville: PINEVILLE_ORDER, Kannapolis: KANNAPOLIS_ORDER, Harrisburg: HARRISBURG_ORDER, Waxhaw: WAXHAW_ORDER, Stallings: STALLINGS_ORDER, Cornelius: CORNELIUS_ORDER, 'York County': YORK_COUNTY_ORDER, 'Fort Mill': FORT_MILL_ORDER, 'Union County': UNION_COUNTY_ORDER, 'Cabarrus County': CABARRUS_COUNTY_ORDER, 'Rock Hill': ROCK_HILL_ORDER, Mooresville: MOORESVILLE_ORDER, Troutman: TROUTMAN_ORDER, 'Iredell County': IREDELL_COUNTY_ORDER, 'Catawba County': CATAWBA_COUNTY_ORDER, Hickory: HICKORY_ORDER, 'Lincoln County': LINCOLN_COUNTY_ORDER, Lincolnton: LINCOLNTON_ORDER }
+export const TOWN_SOURCES = { Concord: CONCORD_SOURCE, Monroe: MONROE_SOURCE, Matthews: MATTHEWS_SOURCE, 'Mint Hill': MINT_HILL_SOURCE, Huntersville: HUNTERSVILLE_SOURCE, Pineville: PINEVILLE_SOURCE, Kannapolis: KANNAPOLIS_SOURCE, Harrisburg: HARRISBURG_SOURCE, Waxhaw: WAXHAW_SOURCE, Stallings: STALLINGS_SOURCE, Cornelius: CORNELIUS_SOURCE, 'York County': YORK_COUNTY_SOURCE, 'Fort Mill': FORT_MILL_SOURCE, 'Union County': UNION_COUNTY_SOURCE, 'Cabarrus County': CABARRUS_COUNTY_SOURCE, 'Rock Hill': ROCK_HILL_SOURCE, Mooresville: MOORESVILLE_SOURCE, Troutman: TROUTMAN_SOURCE, 'Iredell County': IREDELL_COUNTY_SOURCE, 'Catawba County': CATAWBA_COUNTY_SOURCE, Hickory: HICKORY_SOURCE, 'Lincoln County': LINCOLN_COUNTY_SOURCE, Lincolnton: LINCOLNTON_SOURCE }
+export const TOWN_PLANS = { Concord: '2030 Land Use Plan', Monroe: 'Forward Monroe plan', Matthews: 'Envision Matthews land use plan', 'Mint Hill': 'Comprehensive Plan and Future Land Use map', Huntersville: '2040 Community Plan', Pineville: 'Comprehensive Plan and Residential Overlay District', Kannapolis: 'Comprehensive Plan', Harrisburg: 'Land Use Plan', Waxhaw: 'Comprehensive Plan', Stallings: 'Comprehensive Land Use Plan', Cornelius: 'Land Use Plan', 'York County': '2035 Comprehensive Plan', 'Fort Mill': 'Comprehensive Plan', 'Union County': '2050 Comprehensive Plan', 'Cabarrus County': 'area land use plans', 'Rock Hill': 'Comprehensive Plan Future Land Use Map', Mooresville: 'Comprehensive Land Use Plan', Troutman: 'Comprehensive Plan', 'Iredell County': 'Horizon 2030 Land Use Plan', 'Catawba County': 'small area plans', Hickory: 'Comprehensive Plan', 'Lincoln County': 'Blueprint 2043 land use plan', Lincolnton: 'Land Use Plan' }
 // what a district is called on screen (Mint Hill's keys carry a town prefix)
 export const districtLabel = (code) => TOWN_RULES[code]?.label || code

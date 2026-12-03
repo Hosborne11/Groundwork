@@ -9,7 +9,7 @@ import fs from 'node:fs/promises'
 
 const UPTOWN = [-80.8431, 35.2271] // Trade St & Tryon St
 const OSRM = 'https://router.project-osrm.org/table/v1/driving'
-const FILES = ['opportunity-meck', 'opportunity-cabarrus', 'opportunity-york', 'opportunity-union']
+const FILES = ['meck', 'cabarrus', 'york', 'union', 'iredell', 'catawba', 'lincoln'].map((c) => `opportunity-${c}`)
 const BATCH = 80 // origins per request
 const HEADERS = { 'User-Agent': 'Groundwork land data (monthly commute refresh)' }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
