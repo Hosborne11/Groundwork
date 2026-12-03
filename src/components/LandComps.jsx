@@ -93,7 +93,7 @@ export default function LandComps({ state, acres, editor }) {
         </table>
       )}
       {sales.length > 8 && <button className="link-btn" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Show fewer' : `Show all ${sales.length}`}</button>}
-      <p className="note">County records of vacant parcels that sold. Prices can include deals with unusual terms; parcels on one deed are combined.{!data.typed ? ' Cabarrus doesn’t record land use, so commercial land sales may be included.' : ''} Not an appraisal.</p>
+      <p className="note">County records of vacant parcels that sold. Prices can include deals with unusual terms; parcels on one deed are combined, and deeds that also covered built parcels are left out.{!data.typed ? ' Cabarrus doesn’t record land use, so commercial land sales may be included.' : ''} Not an appraisal.</p>
     </div>
   )
 }

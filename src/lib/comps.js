@@ -73,6 +73,27 @@ const COUNTY = {
   },
 }
 
+// a deed that also covered built parcels prices houses, not land: find those deeds
+const BUILT = {
+  Mecklenburg: { url: '/gis/clt/PLN/AllParcelData/MapServer/0/query', book: 'deed_book', page: 'deed_page', built: "txt_vacantorimproved NOT LIKE 'VAC%'" },
+  Cabarrus: { url: '/gis/cabarrus/OpenData/Tax_Parcels/MapServer/1/query', book: 'DeedBook', page: 'DeedPage', built: "VacantOrImproved <> 'V'" },
+  York: { url: '/gis/yorksc/Parcels/FeatureServer/0/query', book: 'TransferBook', page: 'TransferPage', built: "ImprovedStatus <> 'Vacant'" },
+}
+const q = (v) => `'${String(v).replace(/'/g, "''")}'`
+async function deedsWithBuilt(county, sales) {
+  const cfg = BUILT[county], out = new Set()
+  const keyed = sales.filter((d) => d.book && d.page)
+  if (!cfg || !keyed.length) return out
+  const chunks = []
+  for (let i = 0; i < keyed.length; i += 25) chunks.push(keyed.slice(i, i + 25))
+  await Promise.all(chunks.map(async (ch) => {
+    const pairs = ch.map((d) => `(${cfg.book} = ${q(d.book)} AND ${cfg.page} = ${q(d.page)})`).join(' OR ')
+    const r = await getJSON(cfg.url, { f: 'json', where: `(${pairs}) AND ${cfg.built}`, outFields: `${cfg.book},${cfg.page}`, returnGeometry: false, resultRecordCount: 2000 })
+    for (const { attributes: a } of r.features || []) out.add(`${a[cfg.book]}|${a[cfg.page]}`)
+  }))
+  return out
+}
+
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null }
 
 /** Nearby vacant-land sales for a parcel: { sales (nearest first), medianPerAc, count, radius, years }. */
@@ -89,8 +110,9 @@ export async function compsFor(parcel, county, selfId) {
     if (!d) deeds.set(k, { ...r, ids: [r.id] })
     else if (!d.ids.includes(r.id)) { d.acres += r.acres; d.ids.push(r.id); if (r.kind === 'com') d.kind = 'com' }
   }
+  const mixed = await deedsWithBuilt(county, [...deeds.values()]).catch(() => new Set())
   const sales = [...deeds.values()]
-    .filter((d) => d.acres >= MIN_ACRES && !d.ids.includes(selfId))
+    .filter((d) => d.acres >= MIN_ACRES && !d.ids.includes(selfId) && !mixed.has(`${d.book}|${d.page}`))
     .map((d) => ({ ...d, perAc: d.price / d.acres, miles: turf.distance(c, d.pt, { units: 'miles' }), parcels: d.ids.length }))
     .filter((d) => d.perAc >= 1000) // nominal transfers aren't market sales
     .sort((a, b) => a.miles - b.miles)
