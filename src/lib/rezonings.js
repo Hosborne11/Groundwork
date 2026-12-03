@@ -9,6 +9,8 @@ export const SOURCE_NOTES = {
   York: 'Rezonings York County approved in the last two years (unincorporated areas). Pending cases and town rezonings aren\'t published.',
   Union: 'Union County doesn\'t publish rezoning cases with dates, so there\'s no list here yet. Zoning (county and towns) shows on each parcel.',
   Iredell: 'Iredell County doesn\'t publish rezoning cases as map data, so there\'s no list here yet. Zoning (county and towns) shows on each parcel.',
+  Catawba: 'Catawba County doesn\'t publish rezoning cases as map data, so there\'s no list here yet. Zoning (county and towns) shows on each parcel.',
+  Lincoln: 'Lincoln County doesn\'t publish rezoning cases as map data, so there\'s no list here yet. Zoning (county and Lincolnton) shows on each parcel.',
 }
 
 const YORK_ZONING = `/gis/yorksc/${encodeURIComponent('York County Zoning (regions)')}/FeatureServer/0`
@@ -104,7 +106,7 @@ async function concord() {
 export async function loadRezonings() {
   const [m, c, y] = await Promise.allSettled([mecklenburg(), concord(), york()])
   const pick = (r) => (r.status === 'fulfilled' ? { features: r.value } : { features: [], error: 'Could not load right now.' })
-  const byCounty = { Mecklenburg: pick(m), Cabarrus: pick(c), York: pick(y), Union: { features: [] }, Iredell: { features: [] } }
+  const byCounty = { Mecklenburg: pick(m), Cabarrus: pick(c), York: pick(y), Union: { features: [] }, Iredell: { features: [] }, Catawba: { features: [] }, Lincoln: { features: [] } }
   const all = Object.values(byCounty).flatMap((x) => x.features)
   return { byCounty, all: turf.featureCollection(all) }
 }

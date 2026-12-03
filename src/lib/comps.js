@@ -2,6 +2,7 @@
 // Parcels sold together on one deed are one sale (the counties repeat the full price on each).
 import * as turf from '@turf/turf'
 import { getJSON } from './gis'
+import { mdy } from './parcels'
 
 export const RADIUS_MI = 3
 export const YEARS_BACK = 3
@@ -72,6 +73,46 @@ const COUNTY = {
       }
     }).filter((x) => x && x.date >= s.getTime())
   },
+  // Catawba: money and dates are text ("$45,000", "03/14/25"), so filter years by pattern and parse here.
+  // Land type comes from the parcel's zoning.
+  Catawba: async (c) => {
+    const s = since(), years = []
+    for (let y = s.getFullYear(); y <= new Date().getFullYear(); y++) years.push(`Sale_Date LIKE '%/${String(y).slice(2)}'`)
+    const r = await getJSON('/gis/catawba/energov/ugly_map/MapServer/0/query', { ...near(c,
+      `Total_Buildings_Value IN ('0', '$0') AND (${years.join(' OR ')})`,
+      'PIN,Sale_Amount,Sale_Date,Deed_Book,Deed_Page,Deed_Date,Caculated_Acreage,Zoning'), resultRecordCount: 1000 })
+    return (r.features || []).map(({ attributes: a, geometry }) => {
+      const d = mdy(a.Sale_Date)
+      if (!d) return null
+      const dd = mdy(a.Deed_Date)
+      const deedIsSale = !!(dd && dd.y === d.y && dd.mo === d.mo)
+      const z = String(a.Zoning || '').toUpperCase()
+      return {
+        id: a.PIN, price: Number(String(a.Sale_Amount || '').replace(/[$,]/g, '')), date: new Date(d.y, d.mo - 1, d.d).getTime(), acres: +a.Caculated_Acreage, pt: centerOf(geometry),
+        book: deedIsSale ? a.Deed_Book : `sale ${a.Sale_Date}`, page: deedIsSale ? a.Deed_Page : String(a.Sale_Amount),
+        kind: /^(R-?\d|RCON|R-?[A-Z]?\d|NR|R$)/.test(z) ? 'res' : /^(B|C-|C\d|HC|RC|GI|LI|M-|EM|IND|O-?I|COI|CC|NC|321|PD-(IP|SC|O|C))/.test(z) ? 'com' : z ? 'other' : null,
+      }
+    }).filter((x) => x && x.date >= s.getTime())
+  },
+  // Lincoln: the deed fields hold the latest deed; it's the sale's deed when the years match.
+  Lincoln: async (c) => {
+    const s = since(), years = []
+    for (let y = s.getFullYear(); y <= new Date().getFullYear(); y++) years.push(`SDATE LIKE '%${y}'`)
+    const r = await getJSON('/gis/lincoln/Server_OperationalSP/MapServer/6/query', near(c,
+      `VACANT = 'YES' AND SALEPRICE > 1000 AND (${years.join(' OR ')})`,
+      'PIN,SALEPRICE,SDATE,DEEDBK,DEEDPG,DEEDYR,ACRE,AKRDC6'))
+    return (r.features || []).map(({ attributes: a, geometry }) => {
+      const d = mdy(a.SDATE)
+      if (!d) return null
+      const deedIsSale = Number(a.DEEDYR) === d.y
+      const lc = String(a.AKRDC6 || '').toUpperCase()
+      return {
+        id: a.PIN, price: +a.SALEPRICE, date: new Date(d.y, d.mo - 1, d.d).getTime(), acres: +a.ACRE, pt: centerOf(geometry),
+        book: deedIsSale ? a.DEEDBK : `sale ${a.SDATE}`, page: deedIsSale ? a.DEEDPG : String(a.SALEPRICE),
+        kind: lc === 'RESIDENTIAL' ? 'res' : /COMMERCIAL|INDUSTRIAL/.test(lc) ? 'com' : lc ? 'other' : null,
+      }
+    }).filter((x) => x && x.date >= s.getTime())
+  },
   Union: async (c) => {
     // Union keeps three sales per parcel; a land sale is one made before anything was built,
     // and deeds without stamps or between related parties aren't market sales
@@ -104,6 +145,16 @@ const BUILT = {
     url: '/gis/iredell/Data/TaxSQL_Parcels/FeatureServer/0/query', book: 'DWBook', page: 'DWPage', built: "Sale_Is_Improved = 'I'",
     match: (d) => (String(d.book).startsWith('sale ') ? `(Sale_Date = ${q(d.book.slice(5))} AND Sales_Price = ${Number(d.page)})` : null),
     fields: 'DWBook,DWPage,Sale_Date,Sales_Price', keys: (a) => [`${a.DWBook}|${a.DWPage}`, `sale ${a.Sale_Date}|${a.Sales_Price}`],
+  },
+  Catawba: {
+    url: '/gis/catawba/energov/ugly_map/MapServer/0/query', book: 'Deed_Book', page: 'Deed_Page', built: "Total_Buildings_Value NOT IN ('0', '$0')",
+    match: (d) => (String(d.book).startsWith('sale ') ? `(Sale_Date = ${q(d.book.slice(5))} AND Sale_Amount = ${q(d.page)})` : null),
+    fields: 'Deed_Book,Deed_Page,Sale_Date,Sale_Amount', keys: (a) => [`${a.Deed_Book}|${a.Deed_Page}`, `sale ${a.Sale_Date}|${a.Sale_Amount}`],
+  },
+  Lincoln: {
+    url: '/gis/lincoln/Server_OperationalSP/MapServer/6/query', book: 'DEEDBK', page: 'DEEDPG', built: "VACANT = 'NO'",
+    match: (d) => (String(d.book).startsWith('sale ') ? `(SDATE = ${q(d.book.slice(5))} AND SALEPRICE = ${Number(d.page)})` : null),
+    fields: 'DEEDBK,DEEDPG,SDATE,SALEPRICE', keys: (a) => [`${a.DEEDBK}|${a.DEEDPG}`, `sale ${a.SDATE}|${a.SALEPRICE}`],
   },
 }
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`

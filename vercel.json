@@ -9,6 +9,8 @@
     { "source": "/gis/yorksc/:path*", "destination": "https://services1.arcgis.com/2AGLxyiJoNiVHKwq/arcgis/rest/services/:path*" },
     { "source": "/gis/union/:path*", "destination": "https://gis.unioncountync.gov/server/rest/services/:path*" },
     { "source": "/gis/iredell/:path*", "destination": "https://maps.iredellcountync.gov/server/rest/services/:path*" },
+    { "source": "/gis/catawba/:path*", "destination": "https://arcgis2.catawbacountync.gov/arcgis/rest/services/:path*" },
+    { "source": "/gis/lincoln/:path*", "destination": "https://arcgisserver.lincolncountync.gov/arcgis/rest/services/:path*" },
     { "source": "/gis/sda", "destination": "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest" }
   ]
 }

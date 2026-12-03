@@ -8,6 +8,8 @@ export const COUNTIES = [
   { id: '45091', name: 'York', note: 'Rock Hill, Fort Mill, Tega Cay, Clover (SC)' },
   { id: '37179', name: 'Union', note: 'Monroe, Indian Trail, Waxhaw, Weddington' },
   { id: '37097', name: 'Iredell', note: 'Mooresville, Statesville, Troutman' },
+  { id: '37035', name: 'Catawba', note: 'Hickory, Newton, Conover, Maiden' },
+  { id: '37109', name: 'Lincoln', note: 'Lincolnton, Denver' },
 ]
 
 let loading = null

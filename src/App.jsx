@@ -112,7 +112,7 @@ export default function App() {
       const feature = await parcelAtPoint(lngLat)
       if (!feature) {
         setSelected(null)
-        setError('No parcel here. Coverage is Mecklenburg, Cabarrus, York, Union, and Iredell counties for now.')
+        setError('No parcel here. Coverage is Mecklenburg, Cabarrus, York, Union, Iredell, Catawba, and Lincoln counties for now.')
         return
       }
       setSelected(feature)

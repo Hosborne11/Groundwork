@@ -16,7 +16,7 @@ export const CATEGORIES = [
   { id: 'community', label: 'Schools & Community', hue: '#4A4E8A' },
 ]
 
-export const LOCATIONS = ['Mecklenburg', 'Cabarrus', 'Union', 'York', 'Iredell']
+export const LOCATIONS = ['Mecklenburg', 'Cabarrus', 'Union', 'York', 'Iredell', 'Catawba', 'Lincoln']
 
 const zoning = (id, name, county, towns, url, field, source, extra = {}) => ({
   id, name: `${name} zoning`, category: 'zoning', kind: 'vector', style: 'zoning', url, field, minzoom: 13.5,
@@ -55,6 +55,12 @@ export const CATALOG = [
     locations: ['Union'], source: 'Union County GIS', desc: 'Municipal limits for Monroe, Indian Trail, Waxhaw, Stallings, and the other Union towns.' },
   { id: 'b-iredell', kind: 'vector', style: 'boundary', category: 'boundaries', name: 'Town limits: Iredell', url: '/gis/iredell/Data/CityLimits/MapServer/0', field: 'NAME', minzoom: 9,
     locations: ['Iredell'], source: 'Iredell County GIS', desc: 'City and town limits for Mooresville, Statesville, Troutman, Harmony, Love Valley, and the Iredell part of Davidson.' },
+  { id: 'b-catawba', kind: 'vector', style: 'boundary', category: 'boundaries', name: 'Town limits: Catawba', url: '/gis/catawba/catawba/GIS_BaseLayers/MapServer/10', field: 'CITY_NAME', minzoom: 9,
+    locations: ['Catawba'], source: 'Catawba County GIS', desc: 'City and town limits for Hickory, Newton, Conover, Maiden, Claremont, Long View, Catawba, and Brookford.' },
+  { id: 'b-lincoln', kind: 'vector', style: 'boundary', category: 'boundaries', name: 'Town limits: Lincoln', url: '/gis/lincoln/Server_OperationalSP/MapServer/16', field: 'NAME', minzoom: 9, where: "TYPE = 'City'",
+    locations: ['Lincoln'], source: 'Lincoln County GIS', desc: 'Lincolnton (with its extraterritorial area) and the Lincoln County part of Maiden.' },
+  { id: 'lu-lincoln-2022', kind: 'vector', style: 'zoning', category: 'zoning', name: 'Lincoln Blueprint 2043 land use plan', url: '/gis/lincoln/Server_OperationalSP/MapServer/35', field: 'LUP_2022', minzoom: 11,
+    locations: ['Lincoln'], source: 'Lincoln County GIS', desc: 'Future land use community types from Blueprint 2043, the county\'s land use plan adopted in 2022.' },
   { id: 'lu-iredell-2030', kind: 'vector', style: 'zoning', category: 'zoning', name: 'Iredell Horizon 2030 land use plan', url: IRE(7), field: 'FUTURE_LANDUSE', minzoom: 11,
     locations: ['Iredell'], source: 'Iredell County GIS', desc: 'Future land use designations from the county plan; town areas show as municipal planning areas.' },
 
@@ -78,6 +84,9 @@ export const CATALOG = [
   zoning('z-statesville', 'Statesville', 'Iredell', ['Statesville'], IRE(1), 'ZONING', 'Iredell County GIS'),
   zoning('z-troutman', 'Troutman', 'Iredell', ['Troutman'], IRE(2), 'ZONING', 'Iredell County GIS'),
   zoning('z-iredell', 'Unincorporated Iredell', 'Iredell', [], IRE(0), 'ZONING', 'Iredell County GIS', { where: "JURISDIC = 'IREDELL'" }),
+  zoning('z-catawba', 'Catawba County and towns', 'Catawba', ['Hickory', 'Newton', 'Conover', 'Maiden', 'Claremont', 'Long View'], '/gis/catawba/energov/ugly_map/MapServer/7', 'Zoning', 'Catawba County GIS'),
+  zoning('z-lincolnton', 'Lincolnton', 'Lincoln', ['Lincolnton'], '/gis/lincoln/Server_OperationalSP/MapServer/23', 'ZONECODE', 'Lincoln County GIS'),
+  zoning('z-lincoln', 'Unincorporated Lincoln', 'Lincoln', [], '/gis/lincoln/Server_OperationalSP/MapServer/25', 'ZONECODE', 'Lincoln County GIS'),
   zoning('z-york', 'Unincorporated York', 'York', [], `/gis/yorksc/${encodeURIComponent('York County Zoning (regions)')}/FeatureServer/0`, 'zone', 'York County GIS'),
   zoning('z-rockhill', 'Rock Hill', 'York', ['Rock Hill'], `/gis/yorksc/${encodeURIComponent('Rock Hill Zoning')}/FeatureServer/0`, 'ZONE', 'York County GIS'),
   zoning('z-fortmill', 'Fort Mill', 'York', ['Fort Mill'], AGOL('8.arcgis.com/9DcCkxgoIscCej54', 'Town_of_Fort_Mill_Map_WFL1', 7), 'Zoning', 'Town of Fort Mill'),

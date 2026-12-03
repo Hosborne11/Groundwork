@@ -23,6 +23,8 @@ export default defineConfig({
       '/gis/yorksc': proxy('https://services1.arcgis.com', '/gis/yorksc', '/2AGLxyiJoNiVHKwq/arcgis/rest/services'),
       '/gis/union': proxy('https://gis.unioncountync.gov', '/gis/union', '/server/rest/services'),
       '/gis/iredell': proxy('https://maps.iredellcountync.gov', '/gis/iredell', '/server/rest/services'),
+      '/gis/catawba': proxy('https://arcgis2.catawbacountync.gov', '/gis/catawba', '/arcgis/rest/services'),
+      '/gis/lincoln': proxy('https://arcgisserver.lincolncountync.gov', '/gis/lincoln', '/arcgis/rest/services'),
       '/gis/sda': proxy('https://sdmdataaccess.sc.egov.usda.gov', '/gis/sda', '/Tabular/post.rest'),
     },
   },
