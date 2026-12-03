@@ -22,6 +22,7 @@ export default defineConfig({
       '/gis/tiger': proxy('https://tigerweb.geo.census.gov', '/gis/tiger', '/arcgis/rest/services/TIGERweb'),
       '/gis/yorksc': proxy('https://services1.arcgis.com', '/gis/yorksc', '/2AGLxyiJoNiVHKwq/arcgis/rest/services'),
       '/gis/union': proxy('https://gis.unioncountync.gov', '/gis/union', '/server/rest/services'),
+      '/gis/iredell': proxy('https://maps.iredellcountync.gov', '/gis/iredell', '/server/rest/services'),
       '/gis/sda': proxy('https://sdmdataaccess.sc.egov.usda.gov', '/gis/sda', '/Tabular/post.rest'),
     },
   },

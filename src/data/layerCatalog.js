@@ -4,6 +4,7 @@
 
 const AGOL = (org, svc, n = 0) => `https://services${org}/arcgis/rest/services/${svc}/FeatureServer/${n}`
 const UNION = (n) => `/gis/union/UNION_COUNTY_LAYERS/MapServer/${n}`
+const IRE = (n) => `/gis/iredell/Data/Zoning/MapServer/${n}`
 const CAB = (n) => `/gis/cabarrus/OpenData/Zoning_By_Municipalities/MapServer/${n}`
 
 export const CATEGORIES = [
@@ -15,7 +16,7 @@ export const CATEGORIES = [
   { id: 'community', label: 'Schools & Community', hue: '#4A4E8A' },
 ]
 
-export const LOCATIONS = ['Mecklenburg', 'Cabarrus', 'Union', 'York']
+export const LOCATIONS = ['Mecklenburg', 'Cabarrus', 'Union', 'York', 'Iredell']
 
 const zoning = (id, name, county, towns, url, field, source, extra = {}) => ({
   id, name: `${name} zoning`, category: 'zoning', kind: 'vector', style: 'zoning', url, field, minzoom: 13.5,
@@ -52,6 +53,10 @@ export const CATALOG = [
     locations: ['Mecklenburg'], source: 'Mecklenburg County GIS', desc: 'Charlotte and the six towns, including their extraterritorial jurisdictions.' },
   { id: 'b-union', kind: 'vector', style: 'boundary', category: 'boundaries', name: 'Town limits: Union', url: '/gis/union/Municipalities/MapServer/5', field: 'NAME', minzoom: 9,
     locations: ['Union'], source: 'Union County GIS', desc: 'Municipal limits for Monroe, Indian Trail, Waxhaw, Stallings, and the other Union towns.' },
+  { id: 'b-iredell', kind: 'vector', style: 'boundary', category: 'boundaries', name: 'Town limits: Iredell', url: '/gis/iredell/Data/CityLimits/MapServer/0', field: 'NAME', minzoom: 9,
+    locations: ['Iredell'], source: 'Iredell County GIS', desc: 'City and town limits for Mooresville, Statesville, Troutman, Harmony, Love Valley, and the Iredell part of Davidson.' },
+  { id: 'lu-iredell-2030', kind: 'vector', style: 'zoning', category: 'zoning', name: 'Iredell Horizon 2030 land use plan', url: IRE(7), field: 'FUTURE_LANDUSE', minzoom: 11,
+    locations: ['Iredell'], source: 'Iredell County GIS', desc: 'Future land use designations from the county plan; town areas show as municipal planning areas.' },
 
   // zoning by jurisdiction
   zoning('z-charlotte', 'Charlotte', 'Mecklenburg', ['Charlotte'], '/gis/clt/PLN/Zoning/MapServer/0', 'ZoneDes', 'City of Charlotte'),
@@ -69,6 +74,10 @@ export const CATALOG = [
   zoning('z-stallings', 'Stallings', 'Union', ['Stallings'], UNION(181), 'CurrentZon', 'Union County GIS'),
   zoning('z-waxhaw', 'Waxhaw', 'Union', ['Waxhaw'], UNION(183), 'Zoning', 'Union County GIS'),
   zoning('z-union', 'Unincorporated Union', 'Union', [], UNION(190), 'ZONE', 'Union County GIS'),
+  zoning('z-mooresville', 'Mooresville', 'Iredell', ['Mooresville'], IRE(3), 'ZONING', 'Iredell County GIS'),
+  zoning('z-statesville', 'Statesville', 'Iredell', ['Statesville'], IRE(1), 'ZONING', 'Iredell County GIS'),
+  zoning('z-troutman', 'Troutman', 'Iredell', ['Troutman'], IRE(2), 'ZONING', 'Iredell County GIS'),
+  zoning('z-iredell', 'Unincorporated Iredell', 'Iredell', [], IRE(0), 'ZONING', 'Iredell County GIS', { where: "JURISDIC = 'IREDELL'" }),
   zoning('z-york', 'Unincorporated York', 'York', [], `/gis/yorksc/${encodeURIComponent('York County Zoning (regions)')}/FeatureServer/0`, 'zone', 'York County GIS'),
   zoning('z-rockhill', 'Rock Hill', 'York', ['Rock Hill'], `/gis/yorksc/${encodeURIComponent('Rock Hill Zoning')}/FeatureServer/0`, 'ZONE', 'York County GIS'),
   zoning('z-fortmill', 'Fort Mill', 'York', ['Fort Mill'], AGOL('8.arcgis.com/9DcCkxgoIscCej54', 'Town_of_Fort_Mill_Map_WFL1', 7), 'Zoning', 'Town of Fort Mill'),
@@ -84,11 +93,11 @@ export const COLLECTIONS = [
 
 /** Zoning and place-type codes grouped into families for color. Approximate across jurisdictions. */
 export const FAMILIES = [
-  { id: 'rural', label: 'Rural and agricultural', color: '#7FA65A', test: /^(AG|AO|RA-|RA\d|RR|RE$|RP$|RUD|R$|R \(CD\)|RL$|R-?40|R-?44|RSF-40|SFR-1|PR$|HV)/ },
+  { id: 'rural', label: 'Rural and agricultural', color: '#7FA65A', test: /^(AG|AO|RA-|RA\d|RA$|R-A$|RU-R|RR|RE$|RP$|RUD|R$|R \(CD\)|RL$|R-?40|R-?44|RSF-40|SFR-1|PR$|HV)/ },
   { id: 'planned', label: 'Planned development', color: '#A3ADB6', test: /(PUD|^PD|PND|PDD|PCD|^MP|TND|^SP$)/ },
-  { id: 'mixed', label: 'Mixed use', color: '#4FAE9B', test: /^(MX|MU|TOD|NMX|WMX|RMX|TC$|VC$|DTWN|DC$|UR|NS$|VI$|VE$|CAC|RAC|MS$|IMU|N2-C|CC$)/ },
-  { id: 'industrial', label: 'Industrial', color: '#9A7FD1', test: /^(I-|I\d|IG|IH|IB|LI|GI|HI|ML|ID$|CI$|EC$|INST|IND|M-?\d)/ },
-  { id: 'office', label: 'Office and institutional', color: '#6C9BD2', test: /^(O-|O$|OI|OC|OA|NO$|INS|CE$)/ },
+  { id: 'mixed', label: 'Mixed use', color: '#4FAE9B', test: /^(MX|MU|TOD|NMX|WMX|RMX|TC$|VC$|DTWN|DC$|UR|NS$|VI$|VE$|CAC|RAC|MS$|IMU|N2-C|CC$|CM$|TD$|DE$)/ },
+  { id: 'industrial', label: 'Industrial', color: '#9A7FD1', test: /^(I-|I\d|IG|IH|IB|LI|GI|HI|ML|ID$|CI$|EC$|INST|IND|M-?\d|HLI|IN$|IL$)/ },
+  { id: 'office', label: 'Office and institutional', color: '#6C9BD2', test: /^(O-|O\+|O$|OI|OC|OA|NO$|INS|CE$)/ },
   { id: 'commercial', label: 'Commercial', color: '#D95F6E', test: /^(B-|B\d|C-|C\d|GC|HC|LC|NC|CB|BC|BP|RC$|HB|GB|CR-?\d|CG|BD|TS$)/ },
   { id: 'multi', label: 'Multifamily and attached', color: '#D9773E', test: /(MF|MFR|^RH|HDR|R18|^R-?8$|^R-?6$|^R-?4$|SF-A|^RT|GR-A|^RV|^N2|^UC:|R-VS|SRN)/ },
   { id: 'residential', label: 'Single-family residential', color: '#D9B44A', test: /.*/ },

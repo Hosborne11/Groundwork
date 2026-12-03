@@ -109,7 +109,7 @@ function Basemaps({ basemap, setBasemap }) {
   )
 }
 
-const COUNTY_ORDER = ['Mecklenburg', 'Cabarrus', 'York', 'Union']
+const COUNTY_ORDER = ['Mecklenburg', 'Cabarrus', 'York', 'Union', 'Iredell']
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '')
 
 function Rezonings({ rezonings, county, onPick }) {
@@ -176,8 +176,8 @@ function Sources() {
   const [water, setWater] = useState(null)
   useEffect(() => { loadCharlotteWater().then(setWater) }, [])
   const rows = [
-    ['Parcels, owners, values, sales', 'Mecklenburg County (via City of Charlotte GIS), Cabarrus County GIS, York County SC GIS, Union County GIS', 'Live'],
-    ['Zoning', 'City of Charlotte; Cabarrus County for its six towns; York County and City of Rock Hill; Union County and its towns', 'Live'],
+    ['Parcels, owners, values, sales', 'Mecklenburg County (via City of Charlotte GIS), Cabarrus County GIS, York County SC GIS, Union County GIS, Iredell County GIS', 'Live'],
+    ['Zoning', 'City of Charlotte; Cabarrus County for its six towns; York County and City of Rock Hill; Union County and its towns; Iredell County and its towns', 'Live'],
     ['York water and sewer providers', 'York County service area boundaries', 'Live'],
     ['Zoning rules', 'Charlotte UDO Article 4 (Neighborhood 1 districts)', 'Checked October 2026'],
     ['2040 place types', 'Charlotte Future 2040 Policy Map', 'Live'],

@@ -51,6 +51,27 @@ const COUNTY = {
       'ParcelID,SalePrice,DateSold,TransferBook,TransferPage,GISSizeAC,LandUseDesc'))
     return (r.features || []).map(({ attributes: a, geometry }) => ({ id: a.ParcelID, price: +a.SalePrice, date: a.DateSold, book: a.TransferBook, page: a.TransferPage, acres: +a.GISSizeAC, pt: centerOf(geometry), kind: kindOf(a.LandUseDesc) }))
   },
+  // Iredell: the sale fields hold the last sale; the deed fields hold the latest deed, which matches
+  // the sale only when the dates agree. Otherwise parcels sold together share a price and date.
+  Iredell: async (c) => {
+    const s = since()
+    const r = await getJSON('/gis/iredell/Data/TaxSQL_Parcels/FeatureServer/0/query', near(c,
+      `Sale_Is_Improved = 'V' AND Sale_Yr >= ${s.getFullYear()} AND Sales_Price > 1000`,
+      'PIN,Sales_Price,Sale_Date,DWBook,DWPage,DeedDate,TaxAcres,Land_Use_Code'))
+    return (r.features || []).map(({ attributes: a, geometry }) => {
+      const m = String(a.Sale_Date || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+      if (!m) return null
+      const date = new Date(+m[3], +m[1] - 1, +m[2]).getTime()
+      const deedIsSale = String(a.DeedDate || '').slice(0, 6) === `${m[3]}${m[1].padStart(2, '0')}`
+      const lu = String(a.Land_Use_Code || '')
+      return {
+        id: String(a.PIN).replace(/\.000$/, ''), price: +a.Sales_Price, date, acres: +a.TaxAcres, pt: centerOf(geometry),
+        book: deedIsSale ? a.DWBook : `sale ${a.Sale_Date}`, page: deedIsSale ? a.DWPage : String(a.Sales_Price),
+        // land use codes: 01xx–02xx homes and farms, 03xx–08xx multifamily, commercial, industrial
+        kind: /^0[12]/.test(lu) ? 'res' : /^0[3-8]/.test(lu) ? 'com' : lu ? 'other' : null,
+      }
+    }).filter((x) => x && x.date >= s.getTime())
+  },
   Union: async (c) => {
     // Union keeps three sales per parcel; a land sale is one made before anything was built,
     // and deeds without stamps or between related parties aren't market sales
@@ -78,6 +99,12 @@ const BUILT = {
   Mecklenburg: { url: '/gis/clt/PLN/AllParcelData/MapServer/0/query', book: 'deed_book', page: 'deed_page', built: "txt_vacantorimproved NOT LIKE 'VAC%'" },
   Cabarrus: { url: '/gis/cabarrus/OpenData/Tax_Parcels/MapServer/1/query', book: 'DeedBook', page: 'DeedPage', built: "VacantOrImproved <> 'V'" },
   York: { url: '/gis/yorksc/Parcels/FeatureServer/0/query', book: 'TransferBook', page: 'TransferPage', built: "ImprovedStatus <> 'Vacant'" },
+  // Iredell records whether each sale included a building; sales without a matching deed are keyed by date and price
+  Iredell: {
+    url: '/gis/iredell/Data/TaxSQL_Parcels/FeatureServer/0/query', book: 'DWBook', page: 'DWPage', built: "Sale_Is_Improved = 'I'",
+    match: (d) => (String(d.book).startsWith('sale ') ? `(Sale_Date = ${q(d.book.slice(5))} AND Sales_Price = ${Number(d.page)})` : null),
+    fields: 'DWBook,DWPage,Sale_Date,Sales_Price', keys: (a) => [`${a.DWBook}|${a.DWPage}`, `sale ${a.Sale_Date}|${a.Sales_Price}`],
+  },
 }
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`
 async function deedsWithBuilt(county, sales) {
@@ -87,9 +114,9 @@ async function deedsWithBuilt(county, sales) {
   const chunks = []
   for (let i = 0; i < keyed.length; i += 25) chunks.push(keyed.slice(i, i + 25))
   await Promise.all(chunks.map(async (ch) => {
-    const pairs = ch.map((d) => `(${cfg.book} = ${q(d.book)} AND ${cfg.page} = ${q(d.page)})`).join(' OR ')
-    const r = await getJSON(cfg.url, { f: 'json', where: `(${pairs}) AND ${cfg.built}`, outFields: `${cfg.book},${cfg.page}`, returnGeometry: false, resultRecordCount: 2000 })
-    for (const { attributes: a } of r.features || []) out.add(`${a[cfg.book]}|${a[cfg.page]}`)
+    const pairs = ch.map((d) => cfg.match?.(d) || `(${cfg.book} = ${q(d.book)} AND ${cfg.page} = ${q(d.page)})`).join(' OR ')
+    const r = await getJSON(cfg.url, { f: 'json', where: `(${pairs}) AND ${cfg.built}`, outFields: cfg.fields || `${cfg.book},${cfg.page}`, returnGeometry: false, resultRecordCount: 2000 })
+    for (const { attributes: a } of r.features || []) for (const k of cfg.keys ? cfg.keys(a) : [`${a[cfg.book]}|${a[cfg.page]}`]) out.add(k)
   }))
   return out
 }

@@ -17,6 +17,7 @@ import { charlotteWaterNear } from '../lib/charlotteWater'
 import { deedGroup } from '../lib/parcels'
 import { yorkZoning, yorkServiceProvider, yorkFutureLandUse } from '../lib/york'
 import { unionZoning } from '../lib/union'
+import { iredellZoning, iredellFutureLandUse } from '../lib/iredell'
 import BuildSection from './BuildSection'
 import NeighborhoodCard from './NeighborhoodCard'
 import { N1, parseZoning } from '../data/charlotteUdo'
@@ -96,6 +97,23 @@ async function unionZoningCheck(parcel) {
   const z = await unionZoning(parcel)
   if (!z.code) return { tone: 'none', value: z.town, detail: `${z.town} zoning isn't published in the county's map; check with the town.` }
   return { tone: 'none', value: z.code, town: z.town, code: z.code, detail: [`${z.source} zoning`, z.etj && 'outside town limits (extraterritorial jurisdiction)', z.source === 'Union County' && z.town, z.petition && `rezoning petition ${z.petition}`].filter(Boolean).join(' · ') }
+}
+
+// Iredell County: town or county zoning, Horizon 2030 land use plan
+async function iredellZoningCheck(parcel) {
+  const z = await iredellZoning(parcel)
+  if (!z.code) return { tone: 'none', value: z.incorporated ? z.town : 'Not mapped', detail: z.incorporated ? `${z.town} zoning isn't in the county's map; check with the town.` : 'No zoning found for this parcel.' }
+  const shown = z.display && z.display !== z.code ? z.display : z.code
+  return {
+    tone: 'none', value: `${shown}${z.name ? ` · ${z.name}` : ''}`, code: z.code, town: z.town, source: z.source, conditional: z.conditional,
+    detail: [`${z.source} zoning`, z.etj && 'outside town limits (extraterritorial jurisdiction)', z.source === 'Iredell County' && z.town, z.conditional && 'Conditional district', z.caseNumber && `Case ${z.caseNumber}`].filter(Boolean).join(' · '),
+  }
+}
+async function iredellLandUseCheck(parcel) {
+  const v = await iredellFutureLandUse(parcel)
+  return v
+    ? { tone: 'none', value: v, detail: 'Iredell County Horizon 2030 land use plan. Inside town planning areas, the town\'s own plan applies.' }
+    : { tone: 'none', value: 'Not designated', detail: 'No Horizon 2030 designation found.' }
 }
 
 async function yorkZoningCheck(parcel) {
@@ -223,6 +241,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
   const isMeck = p.county === 'Mecklenburg'
   const isYork = p.county === 'York'
   const isUnion = p.county === 'Union'
+  const isIredell = p.county === 'Iredell'
 
   const flood = useCheck(floodCheck, parcel)
   const frontageRow = useCheck(frontageCheck, parcel)
@@ -231,8 +250,10 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
   const canopy = useCheck(canopyCheck, parcel)
   const soils = useCheck(soilsCheck, parcel)
   // pipe distances only where pipes are published (Charlotte Water records, Concord mains)
-  const sewer = useCheck(isMeck ? cltSewerCheck : sewerCheck, parcel, !isYork && !isUnion)
-  const water = useCheck(isMeck ? cltWaterCheck : waterCheck, parcel, !isYork && !isUnion)
+  const sewer = useCheck(isMeck ? cltSewerCheck : sewerCheck, parcel, !isYork && !isUnion && !isIredell)
+  const water = useCheck(isMeck ? cltWaterCheck : waterCheck, parcel, !isYork && !isUnion && !isIredell)
+  const iZoning = useCheck(iredellZoningCheck, parcel, isIredell)
+  const iLandUse = useCheck(iredellLandUseCheck, parcel, isIredell)
   const uZoning = useCheck(unionZoningCheck, parcel, isUnion)
   const cabZoning = useCheck(cabarrusZoningCheck, parcel, p.county === 'Cabarrus')
   const yZoning = useCheck(yorkZoningCheck, parcel, isYork)
@@ -291,7 +312,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       p.address && `Address: ${p.address}`,
       isMeck && cltZoning && `Zoning: ${cltZoning.code}`,
       isMeck && place && `2040 place type: ${place.name}`,
-      line('Frontage', frontageRow), line('Terrain', terrain), compsItem(comps) && `Land comps: ${compsItem(comps).value} (${compsItem(comps).detail})`, line('Flood', flood), line('Soils', soils), line('Sewer', sewer), line('Water', water), !isMeck && line('Zoning', cabZoning),
+      line('Frontage', frontageRow), line('Terrain', terrain), compsItem(comps) && `Land comps: ${compsItem(comps).value} (${compsItem(comps).detail})`, line('Flood', flood), line('Soils', soils), line('Sewer', sewer), line('Water', water), !isMeck && (line('Zoning', cabZoning) || line('Zoning', uZoning) || line('Zoning', yZoning) || line('Zoning', iZoning)),
       `Assessed: ${money(p.assessed)} · Last sale: ${sale}${deed ? ` (deed covers ${deed.count} parcels)` : ''}`,
       `Owner mailing: ${p.mail}`,
     ].filter(Boolean).join('\n')
@@ -304,13 +325,13 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
     if (!w) { alert('Allow pop-ups for Groundwork to open the site report.'); return }
     setReporting(true)
     const item = (label, c) => (c && c.status === 'done' ? { label, value: c.value, detail: c.detail } : null)
-    const zoningCheck = !isMeck && (cabZoning.status === 'done' ? cabZoning : uZoning.status === 'done' ? uZoning : yZoning.status === 'done' ? yZoning : null)
+    const zoningCheck = !isMeck && (cabZoning.status === 'done' ? cabZoning : uZoning.status === 'done' ? uZoning : yZoning.status === 'done' ? yZoning : iZoning.status === 'done' ? iZoning : null)
     const snapshot = await editor?.snapshot?.(parcel)
     writeSiteReport(w, {
       address: p.address, owner: p.owner, mail: p.mail, county: p.county, id: p.id, acres: p.acres, vacant: p.vacant, landUse: p.landUse,
       assessed: money(p.assessed), sale: `${sale}${deed ? ` (deed covers ${deed.count} parcels)` : ''}`,
       zoning: isMeck ? cltZoning?.code : zoningCheck?.value, place: isMeck && place ? `${place.name}${place.area ? ` · ${place.area}` : ''}` : null,
-      checks: [item('Road frontage', frontageRow), item('Terrain', terrain), compsItem(comps), item('Tree canopy', canopy), item('Floodplain', flood), item('Soils', soils), item('Sewer', sewer), item('Water', water), item('Utilities', yUtility), item('Land use plan', yLandUse)].filter(Boolean),
+      checks: [item('Road frontage', frontageRow), item('Terrain', terrain), compsItem(comps), item('Tree canopy', canopy), item('Floodplain', flood), item('Soils', soils), item('Sewer', sewer), item('Water', water), item('Utilities', yUtility), item('Land use plan', yLandUse), item('Land use plan', iLandUse)].filter(Boolean),
       summary: isMeck || itCode ? draftSummary : null,
       snapshot,
     })
@@ -386,8 +407,10 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
         <CheckRow label="Zoning" state={cabZoning} />
         <CheckRow label="Zoning" state={yZoning} />
         <CheckRow label="Zoning" state={uZoning} />
+        <CheckRow label="Zoning" state={iZoning} />
         <CheckRow label="Utilities" swatch="#2F7DE1" state={yUtility} />
         <CheckRow label="2035 plan" state={yLandUse} />
+        <CheckRow label="2030 plan" state={iLandUse} />
         {isMeck && <p className="note">Charlotte Water doesn't publish its pipe network. These distances come from the mains it described in nearby rezoning reviews, so they confirm a main exists but may not show the closest one.</p>}
       </Section>
 
@@ -402,7 +425,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       <Section title="Ownership and value" defaultOpen={false}>
         <dl className="facts">
           <dt>Mailing address</dt><dd>{p.mail || '—'}</dd>
-          <dt>{isMeck || isUnion ? 'Market value' : isYork ? 'Appraised value' : 'Assessed value'}</dt><dd>{money(p.assessed)}</dd>
+          <dt>{isMeck || isUnion || isIredell ? 'Market value' : isYork ? 'Appraised value' : 'Assessed value'}</dt><dd>{money(p.assessed)}</dd>
           {(!isUnion || p.land) && <><dt>Land</dt><dd>{money(p.land)}</dd></>}
           {(!isUnion || p.building) && <><dt>Buildings</dt><dd>{money(p.building)}</dd></>}
           <dt>Last sale</dt>
@@ -415,7 +438,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
           )}
           <dt>Deed</dt><dd>{p.deed || '—'}</dd>
           <dt>Legal description</dt><dd>{p.legal || '—'}</dd>
-          <dt>{isYork || isUnion ? 'Subdivision' : 'Neighborhood'}</dt><dd>{p.neighborhood || '—'}</dd>
+          <dt>{isYork || isUnion || isIredell ? 'Subdivision' : 'Neighborhood'}</dt><dd>{p.neighborhood || '—'}</dd>
           {p.yearBuilt && <><dt>Year built</dt><dd>{p.yearBuilt}</dd></>}
         </dl>
       </Section>
@@ -424,6 +447,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
         {isMeck ? 'Mecklenburg County / City of Charlotte GIS, Charlotte UDO, Charlotte Water rezoning comments, FEMA NFHL, USDA NRCS.'
           : isYork ? 'York County GIS, City of Rock Hill zoning, FEMA NFHL, USDA NRCS.'
           : isUnion ? 'Union County GIS (parcels and county and town zoning), FEMA NFHL, USDA NRCS.'
+          : isIredell ? 'Iredell County GIS (parcels, county and town zoning, Horizon 2030 plan), FEMA NFHL, USDA NRCS.'
           : 'Cabarrus County GIS, City of Concord Utilities, FEMA NFHL, USDA NRCS.'}
         {' '}Planning estimates, not survey or legal advice.
       </p>

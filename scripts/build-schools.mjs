@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds public/data/schools.json: public and charter schools (plus York's private schools)
- * for Mecklenburg, Cabarrus, Union, and York counties.
+ * for Mecklenburg, Cabarrus, Union, Iredell, and York counties.
  *   npm run data:schools
  * North Carolina schools come from NC OneMap (NC Department of Public Instruction), which flags
  * elementary, middle, and high. York's come from York County GIS, where the level is read from
@@ -47,7 +47,7 @@ function levelFrom(flags, name) {
 
 const schools = []
 console.log('North Carolina public schools (NC OneMap)…')
-const nc = await get(NC, { where: "county IN ('Mecklenburg','Cabarrus','Union')", outFields: 'school_nam,county,phys_addr,phys_city,sch_ctype,bgn_grade,end_grade,elem,middle,high,url_addres', returnGeometry: true, outSR: 4326, f: 'json' })
+const nc = await get(NC, { where: "county IN ('Mecklenburg','Cabarrus','Union','Iredell')", outFields: 'school_nam,county,phys_addr,phys_city,sch_ctype,bgn_grade,end_grade,elem,middle,high,url_addres', returnGeometry: true, outSR: 4326, f: 'json' })
 for (const f of nc.features || []) {
   const a = f.attributes
   if (!f.geometry) continue

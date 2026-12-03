@@ -12,7 +12,7 @@ async function fetchView(layer, b, zoom) {
   const offset = zoom >= 15 ? 0.00002 : zoom >= 13 ? 0.0001 : 0.0005 // simplify for the zoom level (degrees)
   const parts = await Promise.all(urls.map(async (u) => {
     const q = new URLSearchParams({
-      f: 'geojson', where: '1=1', geometry: env, geometryType: 'esriGeometryEnvelope', inSR: 4326, outSR: 4326,
+      f: 'geojson', where: layer.where || '1=1', geometry: env, geometryType: 'esriGeometryEnvelope', inSR: 4326, outSR: 4326,
       spatialRel: 'esriSpatialRelIntersects', outFields: layer.field || '*', returnGeometry: true,
       maxAllowableOffset: offset, resultRecordCount: 2000,
     })

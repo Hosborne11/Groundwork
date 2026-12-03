@@ -15,7 +15,7 @@ export default function CountyPicker({ current, onPick }) {
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc) }
   }, [open])
 
-  const label = COUNTIES.find((c) => c.id === current)?.name || (current === 'all' ? 'Both counties' : 'Choose county')
+  const label = COUNTIES.find((c) => c.id === current)?.name || (current === 'all' ? 'All counties' : 'Choose county')
   const pick = (id) => { setOpen(false); onPick(id) }
 
   return (
@@ -36,7 +36,7 @@ export default function CountyPicker({ current, onPick }) {
           ))}
           <li className="county-sep">
             <button role="option" aria-selected={current === 'all'} className={current === 'all' ? 'on' : ''} onClick={() => pick('all')}>
-              <strong>Both counties</strong>
+              <strong>All counties</strong>
               <span>Everything Groundwork covers</span>
             </button>
           </li>

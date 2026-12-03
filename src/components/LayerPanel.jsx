@@ -1,5 +1,5 @@
 const ROWS = [
-  { id: 'parcels', label: 'Parcel lines', swatch: '#FFFFFF', note: 'Mecklenburg, Cabarrus, York, Union' },
+  { id: 'parcels', label: 'Parcel lines', swatch: '#FFFFFF', note: 'Mecklenburg, Cabarrus, York, Union, Iredell' },
   { id: 'opportunity', label: 'Opportunity', swatch: '#41AB5D', note: 'Development outlook, four counties' },
   { id: 'schools', label: 'Schools', swatch: '#86ADD9', note: 'Public, charter, and York private schools' },
   { id: 'rezonings', label: 'Rezonings', swatch: '#F2A81D', note: 'Orange: in process · violet: recently approved' },

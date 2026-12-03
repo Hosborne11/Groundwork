@@ -15,6 +15,14 @@ const UNION_FIELDS = [
   's1_SALESAMT', 's1_SALEDATE', 's1_DEED_BOOK', 's1_DEED_PAGE', 's1_DEEDQUAL_CODEDESC',
   's2_SALESAMT', 's2_SALEDATE', 's3_SALESAMT', 's3_SALEDATE',
 ].join(',')
+// Iredell County, NC tax parcels (owner, values, last qualified sale, latest deed)
+const IREDELL = '/gis/iredell/Data/TaxSQL_Parcels/FeatureServer/0'
+const IREDELL_FIELDS = [
+  'PIN', 'Name', 'ADD1', 'ADD2', 'ADD3', 'CITY', 'STATE', 'ZIP', 'HouseNumber', 'SDIR', 'STREET', 'STYPE', 'ST_SUFFIX',
+  'DWBook', 'DWPage', 'DeedDate', 'TaxAcres', 'Lot', 'Pb_Pg', 'SD_Name', 'SD_Phase', 'Description',
+  'Bldg_Value', 'Land_Value', 'Total_Value', 'Sale_Date', 'Sales_Price', 'Land_Use_Code', 'AYB',
+  'CityLocationDescription',
+].join(',')
 const YORK_FIELDS = [
   'ParcelID', 'Owner1', 'Owner2', 'MailAddr1', 'MailAddr2', 'MailApt', 'MailCity', 'MailState', 'MailZip',
   'PropertyAddress', 'LegalDescription', 'TransferBook', 'TransferPage', 'DateSold', 'SalePrice',
@@ -171,6 +179,47 @@ function normalizeUnion(f) {
   }
 }
 
+// Iredell County, NC. The sale fields hold the last sale; the deed fields hold the latest deed,
+// which can be a later transfer, so the deed is tied to the sale only when their dates match.
+export const iredellPin = (pin) => clean(pin).replace(/\.000$/, '')
+function normalizeIredell(f) {
+  const a = f.properties
+  const price = num(a.Sales_Price)
+  const m = clean(a.Sale_Date).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+  const sold = m ? { y: +m[3], mo: +m[1], d: +m[2] } : null
+  const dd = clean(a.DeedDate).match(/^(\d{4})(\d{2})(\d{2})/)
+  const deedIsSale = !!(sold && dd && +dd[1] === sold.y && +dd[2] === sold.mo)
+  const town = clean(a.CityLocationDescription)
+  return {
+    type: 'Feature',
+    geometry: f.geometry,
+    properties: {
+      id: iredellPin(a.PIN),
+      county: 'Iredell',
+      // Name holds every owner ("SMITH JOHN+MARY   SMITH MARY"); the first part names them all
+      owner: clean(a.Name).split(/\s{2,}/)[0].replace(/\s*\+\s*/g, ' & '),
+      mail: [clean(a.ADD1), clean(a.ADD2), clean(a.ADD3), [clean(a.CITY), clean(a.STATE), clean(a.ZIP)].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+      address: [clean(a.HouseNumber), clean(a.SDIR), clean(a.STREET), clean(a.STYPE), clean(a.ST_SUFFIX)].filter((x) => x && x !== '0').join(' '),
+      acres: num(a.TaxAcres) || acresOf(f),
+      assessed: num(a.Total_Value),
+      land: num(a.Land_Value),
+      building: num(a.Bldg_Value),
+      salePrice: price >= 100 ? price : null,
+      nominalSale: price != null && price > 0 && price < 100,
+      saleYear: sold?.y || null,
+      saleMonth: sold?.mo || null,
+      deed: a.DWBook ? `Book ${clean(a.DWBook)}, page ${clean(a.DWPage)}${dd && !deedIsSale ? ` (recorded ${+dd[2]}/${dd[1]})` : ''}` : null,
+      deedBook: deedIsSale ? clean(a.DWBook) : '', deedPage: deedIsSale ? clean(a.DWPage) : '',
+      legal: [clean(a.SD_Name) && `${clean(a.SD_Name)}${clean(a.SD_Phase) ? ` phase ${clean(a.SD_Phase)}` : ''}`, clean(a.Lot) && `lot ${clean(a.Lot)}`, clean(a.Pb_Pg) && `plat ${clean(a.Pb_Pg)}`].filter(Boolean).join(', ') || clean(a.Description),
+      neighborhood: clean(a.SD_Name),
+      landUse: clean(a.Land_Use_Code),
+      vacant: !(num(a.Bldg_Value) > 0),
+      yearBuilt: num(a.AYB) || null,
+      taxDistrict: town && town !== '00' ? town : '',
+    },
+  }
+}
+
 // AllParcelData can hold one row per tax year; keep the newest.
 const newestMeck = (features) => [...features].sort((x, y) => (y.properties.yearid || 0) - (x.properties.yearid || 0))[0]
 
@@ -188,17 +237,19 @@ const pointQuery = (lng, lat, outFields) => ({
 })
 
 export async function parcelAtPoint([lng, lat]) {
-  const [meck, cab, york, union] = await Promise.allSettled([
+  const [meck, cab, york, union, iredell] = await Promise.allSettled([
     getJSON(`${MECK}/query`, pointQuery(lng, lat, MECK_FIELDS)),
     getJSON(`${CAB}/query`, pointQuery(lng, lat, '*')),
     getJSON(`${YORK}/query`, pointQuery(lng, lat, YORK_FIELDS)),
     getJSON(`${UNION}/query`, pointQuery(lng, lat, UNION_FIELDS)),
+    getJSON(`${IREDELL}/query`, pointQuery(lng, lat, IREDELL_FIELDS)),
   ])
   if (meck.status === 'fulfilled' && meck.value.features?.length) return normalizeMeck(newestMeck(meck.value.features))
   if (cab.status === 'fulfilled' && cab.value.features?.length) return normalizeCab(cab.value.features[0])
   if (york.status === 'fulfilled' && york.value.features?.length) return normalizeYork(york.value.features[0])
   if (union.status === 'fulfilled' && union.value.features?.length) return normalizeUnion(union.value.features[0])
-  if ([meck, cab, york, union].every((r) => r.status === 'rejected')) throw new Error('Parcel services are not responding')
+  if (iredell.status === 'fulfilled' && iredell.value.features?.length) return normalizeIredell(iredell.value.features[0])
+  if ([meck, cab, york, union, iredell].every((r) => r.status === 'rejected')) throw new Error('Parcel services are not responding')
   return null
 }
 
@@ -225,16 +276,24 @@ export async function searchParcels(term) {
     : looksLikeAddress
       ? `UPPER(PHYSSTRADD) LIKE '${t}%'`
       : `UPPER(CURR_NAME1) LIKE '%${t}%' OR UPPER(CURR_NAME2) LIKE '%${t}%'`
+  // Iredell splits addresses into number and street name ("261", "W", "IREDELL", "AVE")
+  const addr = t.match(/^(\d+)\s+(?:(?:N|S|E|W|NE|NW|SE|SW)\s+)?([A-Z0-9]+)/)
+  const iredellWhere = looksLikePin
+    ? `PIN LIKE '${digits.slice(0, 10)}%'`
+    : looksLikeAddress && addr
+      ? `HouseNumber = '${addr[1]}' AND UPPER(STREET) LIKE '${addr[2]}%'`
+      : `UPPER(Name) LIKE '%${t}%'`
   const cabWhere = looksLikePin
     ? `PIN14 LIKE '${digits}%'`
     : `UPPER(AcctName1) LIKE '%${t}%' OR UPPER(AcctName2) LIKE '%${t}%'`
 
   const common = { returnGeometry: true, outSR: 4326, resultRecordCount: 15, f: 'geojson' }
-  const [meck, cab, york, union] = await Promise.allSettled([
+  const [meck, cab, york, union, iredell] = await Promise.allSettled([
     getJSON(`${MECK}/query`, { ...common, resultRecordCount: 40, where: meckWhere, outFields: MECK_FIELDS }),
     looksLikeAddress ? Promise.resolve({ features: [] }) : getJSON(`${CAB}/query`, { ...common, where: cabWhere, outFields: '*' }),
     getJSON(`${YORK}/query`, { ...common, where: yorkWhere, outFields: YORK_FIELDS }),
     getJSON(`${UNION}/query`, { ...common, where: unionWhere, outFields: UNION_FIELDS }),
+    getJSON(`${IREDELL}/query`, { ...common, where: iredellWhere, outFields: IREDELL_FIELDS }),
   ])
   const out = []
   if (meck.status === 'fulfilled') {
@@ -248,7 +307,8 @@ export async function searchParcels(term) {
   if (cab.status === 'fulfilled') for (const f of cab.value.features || []) out.push(normalizeCab(f))
   if (york.status === 'fulfilled') for (const f of york.value.features || []) out.push(normalizeYork(f))
   if (union.status === 'fulfilled') for (const f of union.value.features || []) out.push(normalizeUnion(f))
-  if ([meck, cab, york, union].every((r) => r.status === 'rejected')) throw new Error('Parcel search unavailable')
+  if (iredell.status === 'fulfilled') for (const f of iredell.value.features || []) out.push(normalizeIredell(f))
+  if ([meck, cab, york, union, iredell].every((r) => r.status === 'rejected')) throw new Error('Parcel search unavailable')
   return out.sort((a, b) => b.properties.acres - a.properties.acres).slice(0, 25)
 }
 
@@ -268,6 +328,7 @@ export async function parcelLinesInView([w, s, e, n]) {
     getJSON(`${CAB}/query`, { ...q, outFields: 'PIN14', resultRecordCount: 2000 }),
     getJSON(`${YORK}/query`, { ...q, outFields: 'ParcelID', resultRecordCount: 2000 }),
     getJSON(`${UNION}/query`, { ...q, outFields: 'PID', resultRecordCount: 2000 }),
+    getJSON(`${IREDELL}/query`, { ...q, outFields: 'PIN', resultRecordCount: 2000 }),
   ])
   const features = results.flatMap((r) => (r.status === 'fulfilled' ? r.value.features || [] : []))
   return { type: 'FeatureCollection', features }
@@ -287,6 +348,7 @@ export async function deedGroup(parcel) {
     Cabarrus: { url: CAB, book: 'DeedBook', page: 'DeedPage', fields: '*', norm: normalizeCab },
     York: { url: YORK, book: 'TransferBook', page: 'TransferPage', fields: YORK_FIELDS, norm: normalizeYork },
     Union: { url: UNION, book: 's1_DEED_BOOK', page: 's1_DEED_PAGE', fields: UNION_FIELDS, norm: normalizeUnion },
+    Iredell: { url: IREDELL, book: 'DWBook', page: 'DWPage', fields: IREDELL_FIELDS, norm: normalizeIredell },
   }[p.county]
   if (!src) return null
   const d = await getJSON(`${src.url}/query`, {
