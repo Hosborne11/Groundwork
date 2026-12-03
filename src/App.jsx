@@ -20,6 +20,9 @@ import ExploreLayers from './components/ExploreLayers'
 import { useCatalogLayers } from './lib/catalogLayers'
 import { CATALOG } from './data/layerCatalog'
 import { listLayers, saveLayer, deleteLayer, parseFile, prepare } from './lib/userLayers'
+import { useTeam, usePoll, teamList, teamPut, teamRemove } from './lib/team'
+import { refreshPlans, getPlan } from './lib/planStore'
+import { searchParcels } from './lib/parcels'
 import { useUserLayers } from './lib/userLayerMap'
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services'
@@ -49,8 +52,14 @@ export default function App() {
   const [mapReady, setMapReady] = useState(false)
   const [catalogOn, setCatalogOn] = useState([]) // Explore-catalog vector layers on the map
   const [catalogWaiting, setCatalogWaiting] = useState([])
-  const [library, setLibrary] = useState([]) // Your Library: uploaded layers kept in this browser
-  useEffect(() => { listLayers().then((l) => setLibrary(l.sort((a, b) => a.added - b.added))).catch(() => {}) }, [])
+  const [library, setLibrary] = useState([]) // Your Library: uploaded layers (this browser's, or the team's)
+  const team = useTeam()
+  const [teamError, setTeamError] = useState(null)
+  // which library layers are switched on is each person's own choice, even for shared layers
+  const layerOn = useRef((() => { try { return JSON.parse(localStorage.getItem('groundwork:layer-on') || '{}') } catch { return {} } })())
+  const withOn = (l) => (l.id in layerOn.current ? { ...l, on: layerOn.current[l.id] } : l)
+  const sortLib = (l) => l.map(withOn).sort((a, b) => a.added - b.added)
+  useEffect(() => { if (!team) listLayers().then((l) => setLibrary(sortLib(l))).catch(() => {}) }, [team]) // eslint-disable-line react-hooks/exhaustive-deps
   const menuRef = useRef(null)
   menuRef.current = menu
   // opportunity map
@@ -96,9 +105,21 @@ export default function App() {
   }
   const [pendingPlan, setPendingPlan] = useState(null) // a saved plan to open once its parcel's panel loads // true right after 'Both counties', so the fly-to doesn't relabel it
 
+  // this browser's own saved list is kept only while not connected to the team workspace
   useEffect(() => {
+    if (team) return
     try { localStorage.setItem('groundwork:saved', JSON.stringify(saved)) } catch { /* storage off */ }
-  }, [saved])
+  }, [saved, team])
+  // connected: the team workspace's saved parcels, plans, and layers replace this browser's, and
+  // stay current (every minute and whenever the window regains focus)
+  useEffect(() => { if (!team) { setSaved(loadSaved()); setTeamError(null) } }, [team])
+  usePoll(!!team, () => {
+    Promise.all([teamList('saved'), teamList('layer'), refreshPlans()])
+      .then(([s, l]) => { setSaved(s.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))); setLibrary(sortLib(l)); setTeamError(null) })
+      .catch((e) => setTeamError(e.message))
+  })
+  const shared = (p) => p?.catch?.((e) => setTeamError(e.message)) // report failed team writes
+  const savedKey = (s) => `${s.feature?.properties?.county || ''}:${s.pin}`
 
   const selectParcel = useCallback(async (lngLat, knownFeature) => {
     setError(null)
@@ -519,10 +540,46 @@ export default function App() {
   const toggleSave = () => {
     if (!selected) return
     const p = selected.properties
-    setSaved((list) => isSaved
-      ? list.filter((s) => s.pin !== p.id)
-      : [{ pin: p.id, owner: p.owner, acres: p.acres, feature: selected, savedAt: Date.now() }, ...list])
+    const item = { pin: p.id, owner: p.owner, acres: p.acres, feature: selected, savedAt: Date.now() }
+    if (team) shared(isSaved ? teamRemove('saved', savedKey(item)) : teamPut('saved', savedKey(item), item))
+    setSaved((list) => isSaved ? list.filter((s) => s.pin !== p.id) : [item, ...list])
   }
+  const removeSaved = (pin) => {
+    const item = saved.find((s) => s.pin === pin)
+    if (team && item) shared(teamRemove('saved', savedKey(item)))
+    setSaved((l) => l.filter((s) => s.pin !== pin))
+  }
+
+  const openPlan = (p) => {
+    setMenu(null)
+    setPendingPlan({ id: p.id, parcelId: p.parcel.id })
+    if (p.parcel.parts) { // a plan across several parcels: rebuild the site assembly
+      setAssembly(p.parcel.parts); setAssemblyOpen(true); setSelected(null)
+      const [w, s, e, n] = turf.bbox(p.parcel.feature)
+      map.current?.fitBounds([[w, s], [e, n]], { padding: { top: 90, bottom: 80, left: 80, right: 460 }, maxZoom: 17 })
+    } else flyToParcel(p.parcel.feature)
+  }
+
+  // share links: ?parcel=County:ID opens a parcel; ?plan=ID opens a team plan
+  useEffect(() => {
+    if (!mapReady) return
+    const q = new URLSearchParams(location.search)
+    const link = q.get('parcel'), planId = q.get('plan')
+    if (link) {
+      const i = link.indexOf(':'), county = i > 0 ? link.slice(0, i) : '', pin = i > 0 ? link.slice(i + 1) : link
+      searchParcels(pin)
+        .then((list) => {
+          const f = list.find((x) => x.properties.id === pin && (!county || x.properties.county === county))
+          if (f) flyToParcel(f); else setError(`Couldn't find parcel ${pin} from that link.`)
+        })
+        .catch((e) => setError(`Couldn't open the linked parcel: ${e.message}`))
+    }
+    if (planId) {
+      getPlan(planId)
+        .then((p) => { if (p) openPlan(p); else setError(team ? 'That plan was deleted or isn’t in the team workspace.' : 'That link is to a team plan. Connect to the team workspace (Account, bottom left) to open it.') })
+        .catch((e) => setError(`Couldn't open the linked plan: ${e.message}`))
+    }
+  }, [mapReady]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const closePanel = () => {
     setSelected(null)
@@ -535,13 +592,22 @@ export default function App() {
   const lib = {
     add: async (file) => {
       const layer = prepare(await parseFile(file), file.name, library.length)
-      await saveLayer(layer).catch(() => { throw new Error('The browser wouldn’t store it (storage may be full or blocked).') })
+      if (team) await teamPut('layer', layer.id, layer)
+      else await saveLayer(layer).catch(() => { throw new Error('The browser wouldn’t store it (storage may be full or blocked).') })
       setLibrary((l) => [...l, layer])
       map.current?.fitBounds([[layer.bbox[0], layer.bbox[1]], [layer.bbox[2], layer.bbox[3]]], { padding: 80, maxZoom: 16, duration: 0 })
     },
-    update: (id, patch) => setLibrary((l) => l.map((x) => { if (x.id !== id) return x; const n = { ...x, ...patch }; saveLayer(n).catch(() => {}); return n })),
-    remove: (id) => { deleteLayer(id).catch(() => {}); setLibrary((l) => l.filter((x) => x.id !== id)) },
+    update: (id, patch) => setLibrary((l) => l.map((x) => {
+      if (x.id !== id) return x
+      const n = { ...x, ...patch }
+      if ('on' in patch) { layerOn.current[id] = patch.on; try { localStorage.setItem('groundwork:layer-on', JSON.stringify(layerOn.current)) } catch { /* storage off */ } }
+      if (!team) saveLayer(n).catch(() => {})
+      else if (Object.keys(patch).some((k) => k !== 'on')) shared(teamPut('layer', id, n)) // a rename or color change is shared; on/off isn't
+      return n
+    })),
+    remove: (id) => { if (team) shared(teamRemove('layer', id)); else deleteLayer(id).catch(() => {}); setLibrary((l) => l.filter((x) => x.id !== id)) },
     zoom: (l) => map.current?.fitBounds([[l.bbox[0], l.bbox[1]], [l.bbox[2], l.bbox[3]]], { padding: 80, maxZoom: 16 }),
+    shared: !!team,
   }
   const catalogIsOn = (id) => { const l = CATALOG.find((x) => x.id === id); return l?.kind === 'builtin' ? !!layers[l.key] : catalogOn.includes(id) }
   const catalogSet = (id, on) => {
@@ -577,16 +643,11 @@ export default function App() {
         parcelMinZoom={PARCEL_MIN_ZOOM}
         saved={saved}
         onPickSaved={(s) => { setMenu(null); flyToParcel(s.feature) }}
-        onOpenPlan={(p) => {
-          setMenu(null)
-          setPendingPlan({ id: p.id, parcelId: p.parcel.id })
-          if (p.parcel.parts) { // a plan across several parcels: rebuild the site assembly
-            setAssembly(p.parcel.parts); setAssemblyOpen(true); setSelected(null)
-            const [w, s, e, n] = turf.bbox(p.parcel.feature)
-            map.current?.fitBounds([[w, s], [e, n]], { padding: { top: 90, bottom: 80, left: 80, right: 460 }, maxZoom: 17 })
-          } else flyToParcel(p.parcel.feature)
-        }}
-        onRemoveSaved={(pin) => setSaved((l) => l.filter((s) => s.pin !== pin))}
+        onOpenPlan={openPlan}
+        onRemoveSaved={removeSaved}
+        team={team}
+        teamError={teamError}
+        local={{ saved: loadSaved, layers: listLayers }}
         rezonings={rezonings}
         opportunity={{
           data: oppData, scored: oppScored, weights: oppWeights, setWeights: setOppWeights, selected: oppSel,

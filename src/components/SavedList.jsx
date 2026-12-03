@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { usePlans, deletePlan } from '../lib/planStore'
 
 function toCSV(saved) {
@@ -31,7 +32,7 @@ export default function SavedList({ saved, onPick, onRemove }) {
           <li key={s.pin}>
             <button className="saved-item" onClick={() => onPick(s)}>
               <span className="r-owner">{s.owner}</span>
-              <span className="r-meta">{Number(s.acres || 0).toFixed(2)} ac · {s.feature.properties.county} {s.pin}</span>
+              <span className="r-meta">{Number(s.acres || 0).toFixed(2)} ac · {s.feature.properties.county} {s.pin}{s._by ? ` · ${s._by}` : ''}</span>
             </button>
             <button className="remove" onClick={() => onRemove(s.pin)} aria-label={`Remove ${s.owner}`}>×</button>
           </li>
@@ -42,8 +43,13 @@ export default function SavedList({ saved, onPick, onRemove }) {
 }
 
 /** Every saved site plan, across parcels. */
-export function SavedPlans({ onOpen }) {
+export function SavedPlans({ onOpen, team }) {
   const plans = usePlans()
+  const [linked, setLinked] = useState(null)
+  const copyLink = async (p) => {
+    const url = `${location.origin}/?plan=${encodeURIComponent(p.id)}`
+    try { await navigator.clipboard.writeText(url); setLinked(p.id); setTimeout(() => setLinked(null), 1800) } catch { window.prompt('Copy this link:', url) }
+  }
   if (!plans.length) return null
   return (
     <div className="saved-plans">
@@ -53,8 +59,9 @@ export function SavedPlans({ onOpen }) {
           <li key={p.id}>
             <button className="saved-item" onClick={() => onOpen(p)}>
               <span className="r-owner">{p.name}</span>
-              <span className="r-meta">{[p.parcel.address, p.summary && `${p.summary.lots} lots`, new Date(p.updated).toLocaleDateString()].filter(Boolean).join(' · ')}</span>
+              <span className="r-meta">{[p.parcel.address, p.summary && `${p.summary.lots} lots`, new Date(p.updated).toLocaleDateString(), p._by && `by ${p._by}`].filter(Boolean).join(' · ')}</span>
             </button>
+            {team && <button className="remove link" onClick={() => copyLink(p)} title="Copy a link that opens this plan (coworkers need the team passcode)">{linked === p.id ? '✓' : 'Link'}</button>}
             <button className="remove" onClick={() => { if (window.confirm(`Delete "${p.name}"? This can't be undone.`)) deletePlan(p.id) }} aria-label={`Delete ${p.name}`}>×</button>
           </li>
         ))}

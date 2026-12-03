@@ -87,7 +87,7 @@ export default function ExploreLayers({ isOn, setOn, onClose, waiting = [], libr
               ))}
             </ul>
           )}
-          <p className="ex-note">Saved in this browser only. Coworkers won’t see these layers.</p>
+          <p className="ex-note">{lib.shared ? 'Shared in the team workspace: everyone with the passcode sees these layers (up to 4 MB each). Switching one on or off only changes your map.' : 'Saved in this browser only. Coworkers won’t see these layers. Connect to the team workspace (Account, bottom left) to share them.'}</p>
         </div>
         <div className="ex-key">
           <h3>Zoning colors</h3>

@@ -301,6 +301,11 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
   const meckTown = meckTown0 || yorkTown || cabCounty // a town's or county's own zoning layer (shown and drafted the same way)
   const deed = useValue(deedGroup, parcel)
   const [copied, setCopied] = useState(false)
+  const [linked, setLinked] = useState(false)
+  const copyLink = async () => {
+    const url = `${location.origin}/?parcel=${encodeURIComponent(`${p.county}:${p.id}`)}`
+    try { await navigator.clipboard.writeText(url); setLinked(true); setTimeout(() => setLinked(false), 1800) } catch { window.prompt('Copy this link:', url) }
+  }
   const [draftSummary, setDraftSummary] = useState(null) // the open neighborhood draft, for the site report
   const [reporting, setReporting] = useState(false)
 
@@ -388,6 +393,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
           <button className={`btn ${isSaved ? 'btn-on' : 'btn-primary'}`} onClick={onSave}>{isSaved ? 'Saved' : 'Save parcel'}</button>
           {onAssemble && <button className={`btn ${inAssembly ? 'on' : ''}`} onClick={onAssemble} title="Combine with other parcels for one site plan (or Shift-click parcels on the map)">{inAssembly ? 'Remove from site' : 'Add to site'}</button>}
           <button className="btn" onClick={copySummary}>{copied ? 'Copied' : 'Copy summary'}</button>
+          <button className="btn" onClick={copyLink} title="A link that opens this parcel in Groundwork">{linked ? 'Link copied' : 'Copy link'}</button>
           <button className="btn" onClick={siteReport} disabled={reporting} title="A one-page report you can print or save as a PDF">{reporting ? 'Preparing…' : 'Site report'}</button>
         </div>
       </div>

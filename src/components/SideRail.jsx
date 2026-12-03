@@ -4,6 +4,7 @@ import SavedList, { SavedPlans } from './SavedList'
 import ZoningKey from './ZoningKey'
 import ZoneCode from './ZoneCode'
 import OpportunityPanel from './OpportunityPanel'
+import TeamPanel from './TeamPanel'
 import { loadCharlotteWater } from '../lib/charlotteWater'
 import { SOURCE_NOTES } from '../lib/rezonings'
 
@@ -38,7 +39,7 @@ const ITEMS = [
 
 export default function SideRail({
   open, setOpen, basemap, setBasemap, layers, setLayers, zoom, lineMinZoom, parcelMinZoom,
-  saved, onPickSaved, onRemoveSaved, onOpenPlan, rezonings, county, onPickPetition, opportunity,
+  saved, onPickSaved, onRemoveSaved, onOpenPlan, rezonings, county, onPickPetition, opportunity, team, teamError, local,
 }) {
   const toggle = (id) => setOpen((cur) => (cur === id ? null : id))
 
@@ -73,18 +74,21 @@ export default function SideRail({
       {open && open !== 'explore' && (
         <section id="flyout" className="flyout" aria-label={open}>
           <div className="flyout-head">
-            <h2>{ITEMS.find((i) => i.id === open)?.label || 'Account'}</h2>
+            <h2>{ITEMS.find((i) => i.id === open)?.label || 'Team workspace'}</h2>
             <button className="close" onClick={() => setOpen(null)} aria-label="Close menu">×</button>
           </div>
           <div className="flyout-body">
             {open === 'basemaps' && <Basemaps basemap={basemap} setBasemap={setBasemap} />}
             {open === 'layers' && <LayerPanel layers={layers} setLayers={setLayers} zoom={zoom} lineMinZoom={lineMinZoom} parcelMinZoom={parcelMinZoom} />}
-            {open === 'saved' && <><SavedPlans onOpen={onOpenPlan} /><SavedList saved={saved} onPick={onPickSaved} onRemove={onRemoveSaved} /></>}
+            {open === 'saved' && <>
+              <p className="flyout-note">{team ? `Team workspace · everyone with the passcode sees this list.` : 'Kept in this browser. Connect to the team workspace (Account, bottom left) to share with coworkers.'}{teamError ? ` ${teamError}` : ''}</p>
+              <SavedPlans onOpen={onOpenPlan} team={team} /><SavedList saved={saved} onPick={onPickSaved} onRemove={onRemoveSaved} />
+            </>}
             {open === 'rezonings' && <Rezonings rezonings={rezonings} county={county} onPick={onPickPetition} />}
             {open === 'key' && <ZoningKey />}
             {open === 'opportunity' && <OpportunityPanel {...opportunity} />}
             {open === 'sources' && <Sources />}
-            {open === 'account' && <Account />}
+            {open === 'account' && <TeamPanel team={team} teamError={teamError} local={local} />}
           </div>
         </section>
       )}
@@ -203,10 +207,4 @@ function Sources() {
   )
 }
 
-function Account() {
-  return (
-    <>
-      <p className="flyout-note">Sign-in is coming soon. For now, saved parcels are kept in this browser only, so they won't appear on another computer.</p>
-    </>
-  )
-}
+
