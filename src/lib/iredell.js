@@ -17,9 +17,9 @@ const MOORESVILLE_NAMES = {
   CM: 'Corridor Mixed-Use', CC: 'Community Commercial', HLI: 'Hybrid Light Industrial', IN: 'Industrial', PD: 'Planned Development',
 }
 
-// Iredell County district names as the county writes them in its rezoning hearing notices
+// Iredell County district names from its rezoning hearing notices and Land Development Code Chapter 2
 const COUNTY_NAMES = {
-  RA: 'Residential Agricultural', 'RU-R': 'Rural Residential', 'R-20': 'Single-Family Residential', 'R-10': 'Urban Low Density Residential',
+  RA: 'Residential Agricultural', 'RU-R': 'Rural Residential', RR: 'Resort Residential', 'R-12': 'Single-Family Residential', OI: 'Office-Institutional', 'R-20': 'Single-Family Residential', 'R-10': 'Urban Low Density Residential',
   RO: 'Residential Office', NB: 'Neighborhood Business', HB: 'Highway Business', GB: 'General Business',
   'M-1': 'Light Manufacturing', 'M-2': 'Heavy Manufacturing',
 }

@@ -261,9 +261,49 @@ export const ROCK_HILL_RULES = {
 }
 export const ROCK_HILL_ORDER = ['RH:RR', 'RH:SF-2', 'RH:SF-3', 'RH:SF-4', 'RH:SF-5', 'RH:SF-8']
 
-export const TOWN_RULES = { ...CONCORD_RULES, ...MONROE_RULES, ...MATTHEWS_RULES, ...MINT_HILL_RULES, ...HUNTERSVILLE_RULES, ...PINEVILLE_RULES, ...KANNAPOLIS_RULES, ...HARRISBURG_RULES, ...WAXHAW_RULES, ...STALLINGS_RULES, ...CORNELIUS_RULES, ...DAVIDSON_RULES, ...YORK_COUNTY_RULES, ...FORT_MILL_RULES, ...TEGA_CAY_RULES, ...UNION_COUNTY_RULES, ...CABARRUS_COUNTY_RULES, ...ROCK_HILL_RULES }
-export const TOWN_ORDERS = { Concord: CONCORD_ORDER, Monroe: MONROE_ORDER, Matthews: MATTHEWS_ORDER, 'Mint Hill': MINT_HILL_ORDER, Huntersville: HUNTERSVILLE_ORDER, Pineville: PINEVILLE_ORDER, Kannapolis: KANNAPOLIS_ORDER, Harrisburg: HARRISBURG_ORDER, Waxhaw: WAXHAW_ORDER, Stallings: STALLINGS_ORDER, Cornelius: CORNELIUS_ORDER, 'York County': YORK_COUNTY_ORDER, 'Fort Mill': FORT_MILL_ORDER, 'Union County': UNION_COUNTY_ORDER, 'Cabarrus County': CABARRUS_COUNTY_ORDER, 'Rock Hill': ROCK_HILL_ORDER }
-export const TOWN_SOURCES = { Concord: CONCORD_SOURCE, Monroe: MONROE_SOURCE, Matthews: MATTHEWS_SOURCE, 'Mint Hill': MINT_HILL_SOURCE, Huntersville: HUNTERSVILLE_SOURCE, Pineville: PINEVILLE_SOURCE, Kannapolis: KANNAPOLIS_SOURCE, Harrisburg: HARRISBURG_SOURCE, Waxhaw: WAXHAW_SOURCE, Stallings: STALLINGS_SOURCE, Cornelius: CORNELIUS_SOURCE, 'York County': YORK_COUNTY_SOURCE, 'Fort Mill': FORT_MILL_SOURCE, 'Union County': UNION_COUNTY_SOURCE, 'Cabarrus County': CABARRUS_COUNTY_SOURCE, 'Rock Hill': ROCK_HILL_SOURCE }
-export const TOWN_PLANS = { Concord: '2030 Land Use Plan', Monroe: 'Forward Monroe plan', Matthews: 'Envision Matthews land use plan', 'Mint Hill': 'Comprehensive Plan and Future Land Use map', Huntersville: '2040 Community Plan', Pineville: 'Comprehensive Plan and Residential Overlay District', Kannapolis: 'Comprehensive Plan', Harrisburg: 'Land Use Plan', Waxhaw: 'Comprehensive Plan', Stallings: 'Comprehensive Land Use Plan', Cornelius: 'Land Use Plan', 'York County': '2035 Comprehensive Plan', 'Fort Mill': 'Comprehensive Plan', 'Union County': '2050 Comprehensive Plan', 'Cabarrus County': 'area land use plans', 'Rock Hill': 'Comprehensive Plan Future Land Use Map' }
+// Town of Mooresville Unified Development Ordinance (adopted Oct 7, 2024), Chapter 3 Tables 3-3 to
+// 3-8 ("All Uses" / "All Other Uses" columns). Lot width is the width at the front setback line;
+// heights are 3 stories (drafts use 40 ft). Keys carry "MV:".
+export const MOORESVILLE_SOURCE = 'Mooresville UDO (adopted Oct 2024) Chapter 3, Tables 3-3 to 3-8'
+const mv = { jurisdiction: 'Mooresville', bonusTo: null, heightFt: 40 }
+export const MOORESVILLE_RULES = {
+  'MV:RC': { ...mv, label: 'RC', minLotSf: 43560, minWidthFt: 120, maxDensity: 1, frontFt: 50, sideFt: 20, rearFt: 50 },
+  'MV:RLS': { ...mv, label: 'RLS', minLotSf: 21780, minWidthFt: 100, maxDensity: 2, frontFt: 35, sideFt: 15, rearFt: 40 },
+  'MV:RLI': { ...mv, label: 'RLI', minLotSf: 10000, minWidthFt: 70, maxDensity: 3, frontFt: 35, sideFt: 15, rearFt: 30 },
+  'MV:RG': { ...mv, label: 'RG', minLotSf: 7000, minWidthFt: 40, maxDensity: 5, frontFt: 20, sideFt: 5, rearFt: 25 },
+  'MV:TN': { ...mv, label: 'TN', minLotSf: 5000, minWidthFt: 40, maxDensity: 8, frontFt: 10, sideFt: 5, rearFt: 20 },
+}
+export const MOORESVILLE_ORDER = ['MV:RC', 'MV:RLS', 'MV:RLI', 'MV:RG', 'MV:TN']
+
+// Town of Troutman UDO (amended Aug 8, 2024), Section 2.4 district standards. Troutman sets no
+// minimum lot width, so drafts assume one (marked on screen). RS and RT also require 10% and 20%
+// park/open space. RM (Mixed Residential) is conditional zoning only. Keys carry "TR:".
+export const TROUTMAN_SOURCE = 'Troutman UDO Section 2.4 (amended Aug 2024)'
+const tr = { jurisdiction: 'Troutman', bonusTo: null, heightFt: 40 }
+export const TROUTMAN_RULES = {
+  'TR:RP': { ...tr, label: 'RP', minLotSf: 130680, minWidthFt: 200, widthAssumed: true, maxDensity: 0.33, densityNote: 'one home per 3 acres', frontFt: 50, sideFt: 30, rearFt: 50 },
+  'TR:RS': { ...tr, label: 'RS', minLotSf: 21780, minWidthFt: 100, widthAssumed: true, maxDensity: 2, densityNote: 'up to 2 homes per acre, with 10% park or open space', frontFt: 25, sideFt: 15, rearFt: 25 },
+  'TR:RT': { ...tr, label: 'RT', minLotSf: 10890, minWidthFt: 70, widthAssumed: true, maxDensity: 4, densityNote: 'up to 4 homes per acre, with 20% park or open space', frontFt: 20, sideFt: 10, rearFt: 25, heightFt: 30 },
+}
+export const TROUTMAN_ORDER = ['TR:RP', 'TR:RS', 'TR:RT']
+
+// Iredell County Land Development Code Chapter 2, Tables 2.5-2.13 (single-family lot area, width,
+// setbacks), for unincorporated land. R-20 lots may be 15,000 sq ft with public water and sewer;
+// drafts use 20,000. County health rules for septic can require more. Keys carry "IC:".
+export const IREDELL_COUNTY_SOURCE = 'Iredell County Land Development Code Chapter 2, Tables 2.5-2.13'
+const ic = { jurisdiction: 'Iredell County', bonusTo: null, heightFt: 35 }
+export const IREDELL_COUNTY_RULES = {
+  'IC:RU-R': { ...ic, label: 'RU-R', minLotSf: 30000, minWidthFt: 100, frontFt: 35, sideFt: 15, rearFt: 35 },
+  'IC:RA': { ...ic, label: 'RA', minLotSf: 20000, minWidthFt: 100, frontFt: 35, sideFt: 15, rearFt: 35 },
+  'IC:RR': { ...ic, label: 'RR', minLotSf: 20000, minWidthFt: 100, frontFt: 35, sideFt: 15, rearFt: 35 },
+  'IC:R-20': { ...ic, label: 'R-20', minLotSf: 20000, minWidthFt: 90, frontFt: 35, sideFt: 15, rearFt: 35 },
+  'IC:R-12': { ...ic, label: 'R-12', minLotSf: 12000, minWidthFt: 80, frontFt: 35, sideFt: 12, rearFt: 35 },
+}
+export const IREDELL_COUNTY_ORDER = ['IC:RU-R', 'IC:RA', 'IC:RR', 'IC:R-20', 'IC:R-12']
+
+export const TOWN_RULES = { ...CONCORD_RULES, ...MONROE_RULES, ...MATTHEWS_RULES, ...MINT_HILL_RULES, ...HUNTERSVILLE_RULES, ...PINEVILLE_RULES, ...KANNAPOLIS_RULES, ...HARRISBURG_RULES, ...WAXHAW_RULES, ...STALLINGS_RULES, ...CORNELIUS_RULES, ...DAVIDSON_RULES, ...YORK_COUNTY_RULES, ...FORT_MILL_RULES, ...TEGA_CAY_RULES, ...UNION_COUNTY_RULES, ...CABARRUS_COUNTY_RULES, ...ROCK_HILL_RULES, ...MOORESVILLE_RULES, ...TROUTMAN_RULES, ...IREDELL_COUNTY_RULES }
+export const TOWN_ORDERS = { Concord: CONCORD_ORDER, Monroe: MONROE_ORDER, Matthews: MATTHEWS_ORDER, 'Mint Hill': MINT_HILL_ORDER, Huntersville: HUNTERSVILLE_ORDER, Pineville: PINEVILLE_ORDER, Kannapolis: KANNAPOLIS_ORDER, Harrisburg: HARRISBURG_ORDER, Waxhaw: WAXHAW_ORDER, Stallings: STALLINGS_ORDER, Cornelius: CORNELIUS_ORDER, 'York County': YORK_COUNTY_ORDER, 'Fort Mill': FORT_MILL_ORDER, 'Union County': UNION_COUNTY_ORDER, 'Cabarrus County': CABARRUS_COUNTY_ORDER, 'Rock Hill': ROCK_HILL_ORDER, Mooresville: MOORESVILLE_ORDER, Troutman: TROUTMAN_ORDER, 'Iredell County': IREDELL_COUNTY_ORDER }
+export const TOWN_SOURCES = { Concord: CONCORD_SOURCE, Monroe: MONROE_SOURCE, Matthews: MATTHEWS_SOURCE, 'Mint Hill': MINT_HILL_SOURCE, Huntersville: HUNTERSVILLE_SOURCE, Pineville: PINEVILLE_SOURCE, Kannapolis: KANNAPOLIS_SOURCE, Harrisburg: HARRISBURG_SOURCE, Waxhaw: WAXHAW_SOURCE, Stallings: STALLINGS_SOURCE, Cornelius: CORNELIUS_SOURCE, 'York County': YORK_COUNTY_SOURCE, 'Fort Mill': FORT_MILL_SOURCE, 'Union County': UNION_COUNTY_SOURCE, 'Cabarrus County': CABARRUS_COUNTY_SOURCE, 'Rock Hill': ROCK_HILL_SOURCE, Mooresville: MOORESVILLE_SOURCE, Troutman: TROUTMAN_SOURCE, 'Iredell County': IREDELL_COUNTY_SOURCE }
+export const TOWN_PLANS = { Concord: '2030 Land Use Plan', Monroe: 'Forward Monroe plan', Matthews: 'Envision Matthews land use plan', 'Mint Hill': 'Comprehensive Plan and Future Land Use map', Huntersville: '2040 Community Plan', Pineville: 'Comprehensive Plan and Residential Overlay District', Kannapolis: 'Comprehensive Plan', Harrisburg: 'Land Use Plan', Waxhaw: 'Comprehensive Plan', Stallings: 'Comprehensive Land Use Plan', Cornelius: 'Land Use Plan', 'York County': '2035 Comprehensive Plan', 'Fort Mill': 'Comprehensive Plan', 'Union County': '2050 Comprehensive Plan', 'Cabarrus County': 'area land use plans', 'Rock Hill': 'Comprehensive Plan Future Land Use Map', Mooresville: 'Comprehensive Land Use Plan', Troutman: 'Comprehensive Plan', 'Iredell County': 'Horizon 2030 Land Use Plan' }
 // what a district is called on screen (Mint Hill's keys carry a town prefix)
 export const districtLabel = (code) => TOWN_RULES[code]?.label || code

@@ -100,6 +100,8 @@ async function unionZoningCheck(parcel) {
 }
 
 // Iredell County: town or county zoning, Horizon 2030 land use plan
+// rule key for a zoning result: Mooresville "MV:", Troutman "TR:", unincorporated county "IC:"
+const iredellKey = (z) => (z.source === 'Iredell County' ? `IC:${z.code}` : z.town === 'Mooresville' ? `MV:${z.code}` : z.town === 'Troutman' ? `TR:${z.code}` : null)
 async function iredellZoningCheck(parcel) {
   const z = await iredellZoning(parcel)
   if (!z.code) return { tone: 'none', value: z.incorporated ? z.town : 'Not mapped', detail: z.incorporated ? `${z.town} zoning isn't in the county's map; check with the town.` : 'No zoning found for this parcel.' }
@@ -297,6 +299,8 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
       ? { name: 'Rock Hill', code: `RH:${yZoning.code}`, rule: TOWN_RULES[`RH:${yZoning.code}`], source: TOWN_SOURCES['Rock Hill'], kind: 'residential' }
     : isYork && yZoning.status === 'done' && yZoning.source === 'York County' && !yZoning.conditional && TOWN_RULES[`YC:${yZoning.code}`]
       ? { name: 'York County', code: `YC:${yZoning.code}`, rule: TOWN_RULES[`YC:${yZoning.code}`], source: TOWN_SOURCES['York County'], kind: 'residential (unincorporated)' }
+    : isIredell && iZoning.status === 'done' && !iZoning.conditional && iredellKey(iZoning) && TOWN_RULES[iredellKey(iZoning)]
+      ? { name: iredellKey(iZoning).startsWith('IC:') ? 'Iredell County' : iZoning.town, code: iredellKey(iZoning), rule: TOWN_RULES[iredellKey(iZoning)], source: TOWN_SOURCES[iredellKey(iZoning).startsWith('IC:') ? 'Iredell County' : iZoning.town], kind: iredellKey(iZoning).startsWith('IC:') ? 'residential (unincorporated)' : 'residential' }
     : harrKey ? { name: 'Harrisburg', code: harrKey, rule: TOWN_RULES[harrKey], source: TOWN_SOURCES.Harrisburg, kind: 'residential' }
     : meckTown?.key && TOWN_RULES[meckTown.key] && !meckTown.conditional && !TOWN_RULES[meckTown.key].conditionalOnly && !TOWN_RULES[meckTown.key].noDraft
       ? { name: meckTown.town, code: meckTown.key, rule: TOWN_RULES[meckTown.key], source: TOWN_SOURCES[meckTown.town], kind: 'residential' } : null
@@ -377,7 +381,7 @@ export default function ParcelPanel({ parcel, fromPetition, isSaved, onSave, onC
           <div className="zone-head"><strong className="zone-code">{districtLabel(itCode)}</strong> <span>{town.name} {town.kind}</span></div>
           <dl className="facts">
             <dt>Min lot area</dt><dd>{itRule.noMinLot ? `None (drafts assume ${itRule.minWidthFt} × 85 ft lots)` : `${itRule.minLotSf.toLocaleString()} sq ft`}</dd>
-            <dt>Min lot width</dt><dd>{itRule.minWidthFt} ft</dd>
+            <dt>Min lot width</dt><dd>{itRule.widthAssumed ? `None set (drafts assume ${itRule.minWidthFt} ft)` : `${itRule.minWidthFt} ft`}</dd>
             {itRule.maxDensity && <><dt>Max density</dt><dd>{itRule.densityNote ? itRule.densityNote.charAt(0).toUpperCase() + itRule.densityNote.slice(1) : `${itRule.maxDensity} units per acre`}</dd></>}
             {!itRule.maxDensity && itRule.densityNote && <><dt>Lots</dt><dd>{itRule.densityNote.charAt(0).toUpperCase() + itRule.densityNote.slice(1)}</dd></>}
             <dt>Front setback</dt><dd>{itRule.frontFt != null ? `${itRule.frontFt} ft${itRule.frontMajorFt ? ` (${itRule.frontMajorFt} ft on thoroughfares)` : ''}` : 'Set by build-to lines (drafts assume 20 ft)'}</dd>

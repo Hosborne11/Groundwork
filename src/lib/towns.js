@@ -433,6 +433,21 @@ export const unionCountyApprovalContext = (parcel, key) => unionZonedContext(par
   intense: /^(R-10|R-8|R-6|R-4|B-|O-|LI|HI|MX|PUD)/,
 })
 
+/* ---------- Iredell County: county and town zoning layers (no case data) ---------- */
+const IRE_ZONING = (n) => `/gis/iredell/Data/Zoning/MapServer/${n}`
+export const mooresvilleApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Mooresville', layer: IRE_ZONING(3), field: 'ZONING', code: key.replace(/^MV:/, ''),
+  intense: /^(RG|TN|TD|DE|CM|CC|HLI|IN|PD)$/, area: 'SHAPE.STArea()',
+})
+export const troutmanApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Troutman', layer: IRE_ZONING(2), field: 'ZONING', code: key.replace(/^TR:/, ''),
+  intense: /^(RT|RM|RMH|NC|CB|OI|HB|IL|LI|IH|HI|MU)$/, area: 'SHAPE.STArea()',
+})
+export const iredellCountyApprovalContext = (parcel, key) => unionZonedContext(parcel, key, {
+  town: 'Iredell County', layer: IRE_ZONING(0), field: 'ZONING', code: key.replace(/^IC:/, ''),
+  intense: /^(R-12|R-10|R-8|RO|OI|NB|HB|GB|CB|SC|M-|PRD|PUD)/, area: 'SHAPE.STArea()',
+})
+
 /* ---------- Cabarrus County (unincorporated): county zoning layer ---------- */
 const CABARRUS_COUNTY_ZONING = '/gis/cabarrus/opendata/MapServer/35'
 
