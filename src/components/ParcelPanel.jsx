@@ -137,7 +137,8 @@ async function frontageCheck(parcel) {
 const compsItem = (c) => {
   const v = c?.status === 'done' ? c.value : null
   if (!v?.count) return null
-  return { label: 'Land comps', value: `$${Math.round(v.medianPerAc).toLocaleString()}/ac median`, detail: `${v.count} vacant-land sales within ${v.radius} mi, last ${v.years} yrs` }
+  if (v.typed && !v.resCount) return null
+  return { label: 'Land comps', value: `$${Math.round(v.medianPerAc).toLocaleString()}/ac median`, detail: `${v.typed ? `${v.resCount} residential` : v.count} vacant-land sales within ${v.radius} mi, last ${v.years} yrs` }
 }
 async function canopyCheck(parcel) {
   const c = await canopyFor(parcel)

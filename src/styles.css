@@ -891,3 +891,4 @@ input[type='range'], input[type='checkbox'], input[type='radio'] { accent-color:
 .history input[type='range'] { width: 100%; accent-color: var(--accent); }
 .history-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3); margin-bottom: 6px; }
 .history .note { margin-top: 8px; font-size: 11.5px; }
+.comps-table td em.com { color: #f0c46a; }

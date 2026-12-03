@@ -10,6 +10,7 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.le
 export default function LandComps({ state, acres, editor }) {
   const [sort, setSort] = useState('near')
   const [similar, setSimilar] = useState(acres >= 1) // acreage compares against acreage, not finished lots
+  const [resOnly, setResOnly] = useState(true) // residential and farm land, not commercial or multifamily sites
   const [showAll, setShowAll] = useState(false)
   const [hover, setHover] = useState(null)
   const data = state.status === 'done' ? state.value : null
@@ -17,10 +18,11 @@ export default function LandComps({ state, acres, editor }) {
   const sales = useMemo(() => {
     if (!data) return []
     let s = data.sales
+    if (resOnly && data.typed) s = s.filter((x) => x.kind === 'res')
     if (similar && acres) s = s.filter((x) => x.acres >= acres / 2 && x.acres <= acres * 2)
     const by = { near: (a, b) => a.miles - b.miles, recent: (a, b) => b.date - a.date, price: (a, b) => b.perAc - a.perAc }[sort]
     return [...s].sort(by)
-  }, [data, sort, similar, acres])
+  }, [data, sort, similar, resOnly, acres])
   const med = median(sales.map((s) => s.perAc))
 
   // sale points on the map while this section is open
@@ -44,7 +46,7 @@ export default function LandComps({ state, acres, editor }) {
       {sales.length ? (
         <div className="comps-head">
           <strong>{perAc(med)}</strong>
-          <span>median of {sales.length} vacant-land {sales.length === 1 ? 'sale' : 'sales'} within {data.radius} miles in the last {data.years} years{similar ? ', similar size' : ''}</span>
+          <span>median of {sales.length} {resOnly && data.typed ? 'residential ' : ''}vacant-land {sales.length === 1 ? 'sale' : 'sales'} within {data.radius} miles in the last {data.years} years{similar ? ', similar size' : ''}</span>
         </div>
       ) : <p className="pending">No vacant-land sales {similar ? 'of a similar size ' : ''}within {data.radius} miles in the last {data.years} years.</p>}
 
@@ -60,6 +62,12 @@ export default function LandComps({ state, acres, editor }) {
         <div className="seg-mini" role="group" aria-label="Sort sales">
           {[['near', 'Nearest'], ['recent', 'Newest'], ['price', '$/acre']].map(([k, l]) => <button key={k} className={sort === k ? 'on' : ''} onClick={() => setSort(k)}>{l}</button>)}
         </div>
+        {data.typed && (
+          <label className="comps-sim">
+            <button type="button" role="switch" aria-checked={resOnly} className={`switch ${resOnly ? 'on' : ''}`} onClick={() => setResOnly((v) => !v)}><i /></button>
+            Residential land only
+          </label>
+        )}
         {acres > 0 && (
           <label className="comps-sim">
             <button type="button" role="switch" aria-checked={similar} className={`switch ${similar ? 'on' : ''}`} onClick={() => setSimilar((v) => !v)}><i /></button>
@@ -74,7 +82,7 @@ export default function LandComps({ state, acres, editor }) {
           <tbody>
             {list.map((s, i) => (
               <tr key={`${s.id}${s.date}`} className={hover === i ? 'hot' : ''} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-                <td>{usd(s.price)}{s.parcels > 1 && <em title={`${s.parcels} parcels on one deed`}> ×{s.parcels}</em>}</td>
+                <td>{usd(s.price)}{s.parcels > 1 && <em title={`${s.parcels} parcels on one deed`}> ×{s.parcels}</em>}{!resOnly && s.kind === 'com' && <em className="com" title="Commercial, office, industrial, or multifamily land"> com</em>}</td>
                 <td>{s.acres.toFixed(s.acres < 10 ? 2 : 1)}</td>
                 <td><strong>{perAc(s.perAc)}</strong></td>
                 <td>{month(s.date)}</td>
@@ -85,7 +93,7 @@ export default function LandComps({ state, acres, editor }) {
         </table>
       )}
       {sales.length > 8 && <button className="link-btn" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Show fewer' : `Show all ${sales.length}`}</button>}
-      <p className="note">County records of vacant parcels that sold. Prices can include deals with unusual terms; parcels on one deed are combined. Not an appraisal.</p>
+      <p className="note">County records of vacant parcels that sold. Prices can include deals with unusual terms; parcels on one deed are combined.{!data.typed ? ' Cabarrus doesn’t record land use, so commercial land sales may be included.' : ''} Not an appraisal.</p>
     </div>
   )
 }

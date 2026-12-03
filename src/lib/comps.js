@@ -14,6 +14,13 @@ const centerOf = (g) => {
   for (const [a, b] of ring) { x += a; y += b }
   return [x / ring.length, y / ring.length]
 }
+// land use of a sale: 'res' (residential, farm), 'com' (commercial, office, industrial, multifamily), or 'other'
+const kindOf = (desc) => {
+  const d = String(desc || '').toUpperCase()
+  if (/MULTI ?FAMILY|COMMERC|OFFICE|INDUSTR|WAREHOUSE|STORE|RETAIL|HOTEL|MANUFACT|UTILITY|FILOT|RESTAURANT|SERVICE STATION|BANK/.test(d)) return 'com'
+  if (/SINGLE FAMILY|RESIDENT|RES |AGRIC|FARM|RURAL|DEVELOPER|ACREAGE|CONDO|TOWNHOUSE|MOBILE/.test(d)) return 'res'
+  return d ? 'other' : null
+}
 const near = (c, where, outFields) => ({
   f: 'json', where, outFields, geometry: `${c[0]},${c[1]}`, geometryType: 'esriGeometryPoint', inSR: 4326,
   distance: RADIUS_MI, units: 'esriSRUnit_StatuteMile', spatialRel: 'esriSpatialRelIntersects',
@@ -27,8 +34,8 @@ const COUNTY = {
   Mecklenburg: async (c) => {
     const r = await getJSON('/gis/clt/PLN/AllParcelData/MapServer/0/query', near(c,
       `txt_vacantorimproved LIKE 'VAC%' AND saledate >= DATE '${iso(since())}' AND saleprice > 1000`,
-      'parcelid,saleprice,saledate,deed_book,deed_page,legalacres'))
-    return (r.features || []).map(({ attributes: a, geometry }) => ({ id: a.parcelid, price: +a.saleprice, date: a.saledate, book: a.deed_book, page: a.deed_page, acres: +a.legalacres, pt: centerOf(geometry) }))
+      'parcelid,saleprice,saledate,deed_book,deed_page,legalacres,landuse_description'))
+    return (r.features || []).map(({ attributes: a, geometry }) => ({ id: a.parcelid, price: +a.saleprice, date: a.saledate, book: a.deed_book, page: a.deed_page, acres: +a.legalacres, pt: centerOf(geometry), kind: kindOf(a.landuse_description) }))
   },
   Cabarrus: async (c) => {
     const s = since()
@@ -41,8 +48,8 @@ const COUNTY = {
   York: async (c) => {
     const r = await getJSON('/gis/yorksc/Parcels/FeatureServer/0/query', near(c,
       `ImprovedStatus = 'Vacant' AND DateSold >= DATE '${iso(since())}' AND SalePrice > 1000`,
-      'ParcelID,SalePrice,DateSold,TransferBook,TransferPage,GISSizeAC'))
-    return (r.features || []).map(({ attributes: a, geometry }) => ({ id: a.ParcelID, price: +a.SalePrice, date: a.DateSold, book: a.TransferBook, page: a.TransferPage, acres: +a.GISSizeAC, pt: centerOf(geometry) }))
+      'ParcelID,SalePrice,DateSold,TransferBook,TransferPage,GISSizeAC,LandUseDesc'))
+    return (r.features || []).map(({ attributes: a, geometry }) => ({ id: a.ParcelID, price: +a.SalePrice, date: a.DateSold, book: a.TransferBook, page: a.TransferPage, acres: +a.GISSizeAC, pt: centerOf(geometry), kind: kindOf(a.LandUseDesc) }))
   },
   Union: async (c) => {
     // Union keeps three sales per parcel; a land sale is one made before anything was built,
@@ -59,7 +66,7 @@ const COUNTY = {
         const date = a[`s${n}_SALEDATE`], price = Number(a[`s${n}_SALESAMT`])
         if (!date || !(price > 1000) || date < s.getTime() || nonMarket.test(a[`s${n}_DEEDQUAL_CODEDESC`] || '')) continue
         if (Number(a.YEARBLT) > 0 && Number(a.YEARBLT) <= new Date(date).getFullYear()) continue
-        out.push({ id: a.PID, price, date, book: a[`s${n}_DEED_BOOK`], page: a[`s${n}_DEED_PAGE`], acres: +a.mapped_acres, pt: centerOf(geometry) })
+        out.push({ id: a.PID, price, date, book: a[`s${n}_DEED_BOOK`], page: a[`s${n}_DEED_PAGE`], acres: +a.mapped_acres, pt: centerOf(geometry), kind: 'res' })
       }
     }
     return out
@@ -80,12 +87,14 @@ export async function compsFor(parcel, county, selfId) {
     const k = r.book && r.page ? `${r.book}|${r.page}|${new Date(r.date).toISOString().slice(0, 10)}` : `${r.id}|${r.date}`
     const d = deeds.get(k)
     if (!d) deeds.set(k, { ...r, ids: [r.id] })
-    else if (!d.ids.includes(r.id)) { d.acres += r.acres; d.ids.push(r.id) }
+    else if (!d.ids.includes(r.id)) { d.acres += r.acres; d.ids.push(r.id); if (r.kind === 'com') d.kind = 'com' }
   }
   const sales = [...deeds.values()]
     .filter((d) => d.acres >= MIN_ACRES && !d.ids.includes(selfId))
     .map((d) => ({ ...d, perAc: d.price / d.acres, miles: turf.distance(c, d.pt, { units: 'miles' }), parcels: d.ids.length }))
     .filter((d) => d.perAc >= 1000) // nominal transfers aren't market sales
     .sort((a, b) => a.miles - b.miles)
-  return { sales, count: sales.length, medianPerAc: median(sales.map((s) => s.perAc)), radius: RADIUS_MI, years: YEARS_BACK, center: c }
+  const typed = county !== 'Cabarrus' // Cabarrus records no land use
+  const res = sales.filter((s) => s.kind === 'res')
+  return { sales, typed, count: sales.length, medianPerAc: median((typed ? res : sales).map((s) => s.perAc)), resCount: res.length, radius: RADIUS_MI, years: YEARS_BACK, center: c }
 }
