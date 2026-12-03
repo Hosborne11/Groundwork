@@ -212,7 +212,7 @@ function normalizeIredell(f) {
       deedBook: deedIsSale ? clean(a.DWBook) : '', deedPage: deedIsSale ? clean(a.DWPage) : '',
       legal: [clean(a.SD_Name) && `${clean(a.SD_Name)}${clean(a.SD_Phase) ? ` phase ${clean(a.SD_Phase)}` : ''}`, clean(a.Lot) && `lot ${clean(a.Lot)}`, clean(a.Pb_Pg) && `plat ${clean(a.Pb_Pg)}`].filter(Boolean).join(', ') || clean(a.Description),
       neighborhood: clean(a.SD_Name),
-      landUse: clean(a.Land_Use_Code),
+      landUse: '', // Iredell publishes land use as numeric codes only
       vacant: !(num(a.Bldg_Value) > 0),
       yearBuilt: num(a.AYB) || null,
       taxDistrict: town && town !== '00' ? town : '',
