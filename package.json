@@ -15,6 +15,7 @@
     "data:commute": "node scripts/build-commute.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
     "@tmcw/togeojson": "^5.8.1",
     "@turf/turf": "^7.1.0",
     "maplibre-gl": "^4.7.1",
