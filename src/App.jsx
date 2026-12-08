@@ -576,7 +576,7 @@ export default function App() {
     }
     if (planId) {
       getPlan(planId)
-        .then((p) => { if (p) openPlan(p); else setError(team ? 'That plan was deleted or isn’t in the team workspace.' : 'That link is to a team plan. Connect to the team workspace (Account, bottom left) to open it.') })
+        .then((p) => { if (p) openPlan(p); else setError(team ? 'That plan was deleted or isn’t in the team workspace.' : 'Couldn’t load that plan. Try reloading the page.') })
         .catch((e) => setError(`Couldn't open the linked plan: ${e.message}`))
     }
   }, [mapReady]) // eslint-disable-line react-hooks/exhaustive-deps

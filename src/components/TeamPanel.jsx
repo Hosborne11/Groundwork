@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
-import { connectTeam, disconnectTeam, teamPut, teamList, refreshTeam } from '../lib/team'
+import { teamPut, teamList, refreshTeam } from '../lib/team'
+import { signOut } from '../lib/auth'
 import { localPlans } from '../lib/planStore'
 
-/** Account menu: connect this browser to the team workspace, or move this browser's items into it. */
+/** Account menu: who's signed in, sharing this browser's older items, and signing out. */
 export default function TeamPanel({ team, teamError, local }) {
-  const [name, setName] = useState(team?.name || '')
-  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [mine, setMine] = useState(null) // this browser's items that aren't in the workspace yet
   const [moved, setMoved] = useState(null)
 
-  // count this browser's own saved parcels, plans, and layers not yet in the team workspace
   useEffect(() => {
     if (!team) { setMine(null); return }
     let live = true
@@ -25,14 +23,6 @@ export default function TeamPanel({ team, teamError, local }) {
     return () => { live = false }
   }, [team, moved]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const connect = async (e) => {
-    e.preventDefault()
-    if (!name.trim() || !code) { setError('Enter your name and the team passcode.'); return }
-    setBusy(true); setError(null)
-    try { await connectTeam(code, name) } catch (err) { setError(err.message) }
-    setBusy(false)
-  }
-
   const moveMine = async () => {
     setBusy(true); setError(null)
     const failed = []
@@ -45,32 +35,22 @@ export default function TeamPanel({ team, teamError, local }) {
     if (failed.length) setError(`Couldn't share: ${failed.join('; ')}`)
   }
 
-  if (!team) {
-    return (
-      <form className="team" onSubmit={connect}>
-        <p className="flyout-note">Connect to share saved parcels, site plans, and uploaded layers with everyone at Sunbelt who has the team passcode. Without it, everything stays in this browser only.</p>
-        <label className="team-field"><span>Your name</span><input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Shown next to what you save" autoComplete="name" /></label>
-        <label className="team-field"><span>Team passcode</span><input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="current-password" /></label>
-        {error && <p className="team-error">{error}</p>}
-        <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Connect'}</button>
-      </form>
-    )
-  }
-
+  if (!team) return null
   const count = mine ? mine.saved.length + mine.plan.length + mine.layer.length : 0
   const list = (n, w) => (n ? `${n} ${w}${n === 1 ? '' : 's'}` : null)
   return (
     <div className="team">
-      <p className="team-status"><span className="team-dot" /> Connected as <strong>{team.name}</strong></p>
-      <p className="flyout-note">Saved parcels, site plans, and Your Library layers are shared with everyone who has the passcode. Changes from coworkers appear within a minute.</p>
+      <p className="team-status"><span className="team-dot" /> Signed in as <strong>{team.name}</strong></p>
+      <p className="muted-small">{team.email}</p>
+      <p className="flyout-note">Saved parcels, site plans, and Your Library layers are shared with everyone at Sunbelt who signs in. Changes from coworkers appear within a minute.</p>
       {(teamError || error) && <p className="team-error">{teamError || error}</p>}
       {count > 0 && (
         <div className="team-move">
-          <p>This browser also has {[list(mine.saved.length, 'saved parcel'), list(mine.plan.length, 'site plan'), list(mine.layer.length, 'layer')].filter(Boolean).join(', ')} that the team can’t see yet.</p>
+          <p>This browser also has {[list(mine.saved.length, 'saved parcel'), list(mine.plan.length, 'site plan'), list(mine.layer.length, 'layer')].filter(Boolean).join(', ')} from before sign-in that the team can’t see yet.</p>
           <button className="btn btn-primary" onClick={moveMine} disabled={busy}>{busy ? 'Sharing…' : 'Share them with the team'}</button>
         </div>
       )}
-      <button className="btn" onClick={() => { if (window.confirm('Disconnect this browser from the team workspace? Shared items stay in the workspace; this browser goes back to its own saved items.')) disconnectTeam() }}>Disconnect</button>
+      <button className="btn" onClick={signOut}>Sign out</button>
     </div>
   )
 }

@@ -5,7 +5,7 @@ import { getTeam, teamList, teamPut, teamRemove, TEAM_EVENT } from './team'
  * Saved site plans.
  *
  * Plans live in this browser's local storage, or in the team workspace when this browser is
- * connected with the team passcode (see team.js). Everything else in the app goes through the
+ * signed in (see team.js and auth.js). Everything else in the app goes through the
  * functions below.
  *
  * Plan shape:

@@ -81,7 +81,7 @@ export default function SideRail({
             {open === 'basemaps' && <Basemaps basemap={basemap} setBasemap={setBasemap} />}
             {open === 'layers' && <LayerPanel layers={layers} setLayers={setLayers} zoom={zoom} lineMinZoom={lineMinZoom} parcelMinZoom={parcelMinZoom} />}
             {open === 'saved' && <>
-              <p className="flyout-note">{team ? `Team workspace · everyone with the passcode sees this list.` : 'Kept in this browser. Connect to the team workspace (Account, bottom left) to share with coworkers.'}{teamError ? ` ${teamError}` : ''}</p>
+              <p className="flyout-note">{team ? `Shared with everyone at Sunbelt who signs in.` : 'Kept in this browser. Connect to the team workspace (Account, bottom left) to share with coworkers.'}{teamError ? ` ${teamError}` : ''}</p>
               <SavedPlans onOpen={onOpenPlan} team={team} /><SavedList saved={saved} onPick={onPickSaved} onRemove={onRemoveSaved} />
             </>}
             {open === 'rezonings' && <Rezonings rezonings={rezonings} county={county} onPick={onPickPetition} />}

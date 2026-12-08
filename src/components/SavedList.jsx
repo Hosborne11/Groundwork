@@ -61,7 +61,7 @@ export function SavedPlans({ onOpen, team }) {
               <span className="r-owner">{p.name}</span>
               <span className="r-meta">{[p.parcel.address, p.summary && `${p.summary.lots} lots`, new Date(p.updated).toLocaleDateString(), p._by && `by ${p._by}`].filter(Boolean).join(' · ')}</span>
             </button>
-            {team && <button className="remove link" onClick={() => copyLink(p)} title="Copy a link that opens this plan (coworkers need the team passcode)">{linked === p.id ? '✓' : 'Link'}</button>}
+            {team && <button className="remove link" onClick={() => copyLink(p)} title="Copy a link that opens this plan (coworkers sign in to open it)">{linked === p.id ? '✓' : 'Link'}</button>}
             <button className="remove" onClick={() => { if (window.confirm(`Delete "${p.name}"? This can't be undone.`)) deletePlan(p.id) }} aria-label={`Delete ${p.name}`}>×</button>
           </li>
         ))}
