@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
 export const AUTH_EVENT = 'groundwork:auth-changed'
-let client = null, domains = [], current = null, status = 'loading', problem = null
+let client = null, domains = [], current = null, status = 'loading', problem = null, microsoft = false
 const emit = () => window.dispatchEvent(new Event(AUTH_EVENT))
 const allowed = (email) => domains.includes(String(email || '').toLowerCase().split('@')[1] || '')
 const workOnly = () => `Use your work email (${domains.map((d) => `@${d}`).join(' or ')}).`
@@ -25,6 +25,8 @@ const ready = (async () => {
     const cfg = await r.json().catch(() => ({}))
     if (!r.ok) throw new Error(cfg.error || (r.status === 404 ? 'Sign-in isn’t deployed on this site yet.' : `Sign-in error (${r.status}).`))
     domains = cfg.domains
+    // show "Sign in with Microsoft" only once Microsoft (Azure) sign-in is turned on in Supabase
+    microsoft = await fetch(`${cfg.url}/auth/v1/settings`, { headers: { apikey: cfg.anonKey } }).then((s) => s.json()).then((s) => !!s.external?.azure).catch(() => false)
     client = createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'groundwork-auth' } })
     client.auth.onAuthStateChange((_event, session) => apply(session))
     const { data } = await client.auth.getSession()
@@ -96,3 +98,4 @@ export function useAuth() {
 }
 export const useSession = () => useAuth().session
 export const domainHint = () => domains[0] || 'sunbeltutilities.com'
+export const microsoftOn = () => microsoft

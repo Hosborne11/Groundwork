@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { signInMicrosoft, signInPassword, sendCode, verifyCode, domainHint } from '../lib/auth'
+import { signInMicrosoft, signInPassword, sendCode, verifyCode, domainHint, microsoftOn } from '../lib/auth'
 
 /** The sign-in screen shown before Groundwork opens: Microsoft, or a password, or an emailed code. */
 export default function Login({ problem }) {
@@ -31,8 +31,10 @@ export default function Login({ problem }) {
         <div className="login-kicker">Sunbelt Utilities</div>
         <h1 className="login-title">Groundwork</h1>
 
-        <button type="button" className="login-ms" onClick={() => run(signInMicrosoft)} disabled={busy}>Sign in with Microsoft</button>
-        <div className="login-or">or</div>
+        {microsoftOn() && <>
+          <button type="button" className="login-ms" onClick={() => run(signInMicrosoft)} disabled={busy}>Sign in with Microsoft</button>
+          <div className="login-or">or</div>
+        </>}
 
         <div className="login-seg" role="tablist" aria-label="Sign-in method">
           <button type="button" role="tab" aria-selected={mode === 'password'} className={mode === 'password' ? 'on' : ''} onClick={() => pick('password')}>Password</button>
